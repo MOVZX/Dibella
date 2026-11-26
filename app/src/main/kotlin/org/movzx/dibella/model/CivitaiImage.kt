@@ -2,6 +2,7 @@ package org.movzx.dibella.model
 
 import androidx.compose.runtime.Immutable
 import com.squareup.moshi.JsonClass
+import org.movzx.dibella.model.GenerationMeta
 
 @Immutable
 @JsonClass(generateAdapter = true)
@@ -12,10 +13,9 @@ data class CivitaiImage(
     val height: Int?,
     val nsfw: Boolean?,
     val type: String? = "image",
-    val meta: VideoMeta? = null,
+    val baseModel: String? = null,
+    val meta: GenerationMeta? = null,
 )
-
-@Immutable @JsonClass(generateAdapter = true) data class VideoMeta(val size: Long? = null)
 
 @JsonClass(generateAdapter = true)
 data class CivitaiApiResponse(val items: List<CivitaiImage>, val metadata: Metadata)

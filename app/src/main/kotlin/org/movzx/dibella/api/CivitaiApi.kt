@@ -1,7 +1,12 @@
 package org.movzx.dibella.api
 
 import org.movzx.dibella.model.CivitaiApiResponse
+import org.movzx.dibella.model.ImageDetailResponse
+import org.movzx.dibella.model.ModelInfo
+import org.movzx.dibella.model.ModelVersionInfo
 import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface CivitaiApi {
@@ -14,8 +19,31 @@ interface CivitaiApi {
         @Query("type") type: String = "image",
         @Query("tags") tags: String? = null,
         @Query("baseModels") baseModels: String? = null,
-        @Query("withMeta") withMeta: Boolean = false,
+        @Query("withMeta") withMeta: Boolean = true,
         @Query("useIndex") useIndex: Boolean = true,
         @Query("cursor") cursor: String? = null,
     ): CivitaiApiResponse
+
+    @GET("images")
+    suspend fun getImageById(
+        @Query("imageId") imageId: Long,
+        @Query("withMeta") withMeta: Boolean = true,
+        @Query("nsfw") nsfw: String = "None",
+        @Header("Authorization") authorization: String,
+    ): ImageDetailResponse
+
+    @GET("images")
+    suspend fun getImageByQuery(
+        @Query("imageId") imageId: Long,
+        @Query("withMeta") withMeta: Boolean = true,
+        @Query("useIndex") useIndex: Boolean = false,
+        @Query("nsfw") nsfw: String = "None",
+        @Header("Authorization") authorization: String,
+    ): ImageDetailResponse
+
+    @GET("model-versions/{id}")
+    suspend fun getModelVersion(@Path("id") id: Long): ModelVersionInfo
+
+    @GET("models/{id}")
+    suspend fun getModel(@Path("id") id: Long): ModelInfo
 }

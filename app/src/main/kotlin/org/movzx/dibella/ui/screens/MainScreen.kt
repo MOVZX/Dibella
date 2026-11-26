@@ -37,6 +37,7 @@ import org.movzx.dibella.MainActivity
 import org.movzx.dibella.R
 import org.movzx.dibella.RightSidebarType
 import org.movzx.dibella.model.CivitaiImage
+import org.movzx.dibella.model.GenerationInfo
 import org.movzx.dibella.ui.components.*
 import org.movzx.dibella.viewmodel.*
 
@@ -111,6 +112,9 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
     val galleryViewModel: GalleryViewModel = hiltViewModel(activity)
     val settingsViewModel: SettingsViewModel = hiltViewModel(activity)
     val searchViewModel: SearchViewModel = hiltViewModel(activity)
+    val imageInfoViewModel: ImageInfoViewModel = hiltViewModel(activity)
+    val generationInfo by imageInfoViewModel.info.collectAsState()
+    val isInfoLoading by imageInfoViewModel.isLoading.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
     val leftDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val rightDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -611,6 +615,11 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                         else -> galleryViewModel
                                     }
 
+                                val inlineGenerationInfo =
+                                    fullScreenImages.getOrNull(targetIndex)?.let {
+                                        GenerationInfo.from(it)
+                                    }
+
                                 val currentDownloadProgresses =
                                     when (fullScreenViewMode) {
                                         "feed" -> feedUiState.downloadProgresses
@@ -632,6 +641,12 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                     alwaysEnableHD = settingsState.alwaysEnableHD,
                                     alwaysMuteVideo = settingsState.alwaysMuteVideo,
                                     autoplayEnabled = settingsState.feedVideoAutoplay,
+                                    generationInfo = inlineGenerationInfo ?: generationInfo,
+                                    isInfoLoading = inlineGenerationInfo == null && isInfoLoading,
+                                    onRequestInfo = { image ->
+                                        if (inlineGenerationInfo == null)
+                                            imageInfoViewModel.load(image)
+                                    },
                                     onGetFavoriteFlow = { favoritesViewModel.getFavoriteFlow(it) },
                                     onEnsureFavoriteResources = { img, force, onProgress ->
                                         activeViewModel.ensureFavoriteResources(

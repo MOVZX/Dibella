@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -36,8 +37,9 @@ import kotlinx.coroutines.flow.flowOf
 import org.movzx.dibella.R
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.model.FavoriteImage
+import org.movzx.dibella.model.GenerationInfo
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FullScreenImage(
     images: List<CivitaiImage>,
@@ -52,6 +54,9 @@ fun FullScreenImage(
     alwaysEnableHD: Boolean,
     alwaysMuteVideo: Boolean,
     autoplayEnabled: Boolean,
+    generationInfo: GenerationInfo? = null,
+    isInfoLoading: Boolean = false,
+    onRequestInfo: (CivitaiImage) -> Unit = {},
     onGetFavoriteFlow: (Long) -> Flow<FavoriteImage?>,
     onEnsureFavoriteResources: suspend (CivitaiImage, Boolean, (Float) -> Unit) -> Unit,
     onEnsureFavoriteResourcesThrottled: suspend (CivitaiImage, Boolean, (Float) -> Unit) -> Unit,
@@ -66,11 +71,16 @@ fun FullScreenImage(
 
     LaunchedEffect(pagerState.currentPage) { onIndexChange(pagerState.currentPage) }
 
+    LaunchedEffect(pagerState.currentPage) {
+        images.getOrNull(pagerState.currentPage)?.let { onRequestInfo(it) }
+    }
+
     var isZoomed by remember { mutableStateOf(false) }
     var showUI by remember { mutableStateOf(!hidePlayerControls) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     var showUnfavoriteDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showInfoSheet by remember { mutableStateOf(false) }
     var shouldNavigateToNextPage by remember { mutableStateOf(false) }
     var userIsPlaying by remember { mutableStateOf(true) }
     var userIsMuted by remember { mutableStateOf(alwaysMuteVideo) }
@@ -437,6 +447,33 @@ fun FullScreenImage(
                 if (currentImage != null) {
                     val context = androidx.compose.ui.platform.LocalContext.current
 
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                    FilledTonalIconButton(
+                        onClick = {
+                            view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                            showInfoSheet = true
+                        },
+                        colors =
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor =
+                                    androidx.compose.ui.res
+                                        .colorResource(R.color.pure_black)
+                                        .copy(alpha = 0.5f),
+                                contentColor =
+                                    androidx.compose.ui.res.colorResource(R.color.pure_white),
+                            ),
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = stringResource(R.string.info_open),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+
                     FilledTonalIconButton(
                         onClick = {
                             view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
@@ -455,13 +492,14 @@ fun FullScreenImage(
                                 contentColor =
                                     androidx.compose.ui.res.colorResource(R.color.pure_white),
                             ),
-                        modifier = Modifier.size(48.dp).align(Alignment.CenterEnd),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = "Open in Browser",
                             modifier = Modifier.size(24.dp),
                         )
+                    }
                     }
                 }
             }
@@ -780,6 +818,83 @@ fun FullScreenImage(
                 }
             }
         }
+
+        if (showInfoSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showInfoSheet = false },
+                containerColor = colorResource(R.color.surface),
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(max = 500.dp)
+                            .padding(horizontal = 20.dp, vertical = 8.dp)
+                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.info_sheet_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = androidx.compose.ui.res.colorResource(R.color.pure_white),
+                    )
+
+                    when {
+                        isInfoLoading -> Text(
+                            text = stringResource(R.string.info_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = androidx.compose.ui.res.colorResource(R.color.pure_white),
+                        )
+
+                        generationInfo == null -> Text(
+                            text = stringResource(R.string.info_load_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = androidx.compose.ui.res.colorResource(R.color.pure_white),
+                        )
+
+                        !generationInfo.error.isNullOrBlank() -> Text(
+                            text = generationInfo.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = androidx.compose.ui.res.colorResource(R.color.error),
+                        )
+
+                        else -> {
+                            InfoRow(
+                                label = stringResource(R.string.info_model),
+                                value =
+                                    generationInfo.model?.takeIf { it.isNotBlank() }
+                                        ?: stringResource(R.string.info_none),
+                            )
+
+                            InfoRow(
+                                label = stringResource(R.string.info_prompt),
+                                value =
+                                    generationInfo.prompt?.takeIf { it.isNotBlank() }
+                                        ?: stringResource(R.string.info_none),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = colorResource(R.color.primary),
+        )
+
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = androidx.compose.ui.res.colorResource(R.color.pure_white),
+        )
     }
 }
 

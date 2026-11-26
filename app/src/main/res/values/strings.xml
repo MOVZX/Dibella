@@ -207,4 +207,13 @@
     <string name="btn_skip">Skip</string>
     <string name="btn_next">Next</string>
     <string name="btn_get_started">Get Started</string>
+    <!-- Generation Info -->
+    <string name="info_sheet_title">Generation Info</string>
+    <string name="info_model">Model</string>
+    <string name="info_prompt">Prompt</string>
+    <string name="info_none">Not available</string>
+    <string name="info_loading">Loading info…</string>
+    <string name="info_load_failed">No generation info found</string>
+    <string name="info_open">Info</string>
+
 </resources>

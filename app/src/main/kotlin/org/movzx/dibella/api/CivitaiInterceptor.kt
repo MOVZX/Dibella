@@ -20,8 +20,9 @@ class CivitaiInterceptor @Inject constructor(private val repository: UserPrefere
         val path = request.url.encodedPath
         val isCivitai = host.contains("civitai.com") || host.contains("civitai.red")
         val isApi = isCivitai && path.contains("/api/")
+        val hasExplicitAuth = original.header("Authorization") != null
 
-        if (isApi && nsfwLevel != "None" && isApi) {
+        if (isApi && nsfwLevel != "None" && isApi && !hasExplicitAuth) {
             val currentUrl = request.url.toString()
             val rewrittenUrl = currentUrl.replace("civitai.com", "civitai.red")
 
@@ -36,7 +37,7 @@ class CivitaiInterceptor @Inject constructor(private val repository: UserPrefere
                 "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
             )
 
-            if (isApi && apiKey.isNotBlank())
+            if (isApi && apiKey.isNotBlank() && !hasExplicitAuth)
                 requestBuilder.header("Authorization", "Bearer $apiKey")
         }
 
