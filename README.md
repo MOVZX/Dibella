@@ -11,7 +11,6 @@ A high-performance **Android** client for the **Civitai** platform, built with *
 - **Bookmarks** — Save & reload feed configurations and search queries
 - **Dual-Sidebar Navigation** — Left: display options, Right: filters and settings
 - **Smart Image Resolution** — Local-first caching with magic byte validation and automatic fallback chains
-- **Backend Proxy Support** — Optional backend proxy URL redirect for media and API requests
 - **Backup & Restore** — JSON export/import of all settings, favorites, bookmarks, and feed cache
 
 ## Screenshots

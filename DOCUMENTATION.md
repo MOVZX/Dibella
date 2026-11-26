@@ -14,9 +14,8 @@ Dibella/
 │   ├── api/                             # API layer: Retrofit interfaces + OkHttp interceptors
 │   │   ├── CivitaiApi.kt               # Feed image fetching
 │   │   ├── CivitaiSearchApi.kt         # Multi-search API
-│   │   ├── CivitaiInterceptor.kt       # Auth headers, backend redirect, logging
-│   │   ├── CivitaiThumbnailInterceptor.kt  # Thumbnail fallback + magic byte validation
-│   │   └── CivitaiBackendRetryInterceptor.kt  # Backend retry on 5xx/4xx errors
+│   │   ├── CivitaiInterceptor.kt       # Auth headers, NSFW domain rewrite, logging
+│   │   └── CivitaiThumbnailInterceptor.kt  # Thumbnail fallback + magic byte validation
 │   ├── data/                            # Data layer: Room DAOs + repositories
 │   │   ├── AppDatabase.kt              # Room DB (3 entities: favorites, feed cache, bookmarks)
 │   │   ├── FavoriteImageDao.kt         # Favorite images CRUD
@@ -75,7 +74,7 @@ Dibella/
 │   │   │   ├── TagSelectionDialog.kt   # Multi-select tag picker
 │   │   │   ├── VideoPlayer.kt          # ExoPlayer wrapper
 │   │   │   ├── VideoPlayerManager.kt   # Pooled ExoPlayer manager
-│   │   │   ├── VideoPlayerModels.kt    # ScaleMode enum + BackendConfig
+│   │   │   ├── VideoPlayerModels.kt    # ScaleMode enum
 │   │   │   └── ZoomableImage.kt        # Pinch-to-zoom image
 │   │   └── theme/
 │   │       └── Theme.kt                # Material 3 theme
@@ -105,7 +104,6 @@ Dibella/
 │       ├── BookmarkViewModel.kt        # Bookmark management
 │       └── BookmarkUiState.kt          # Bookmark UI state (defined inline in BookmarkViewModel.kt)
 └── app/src/test/kotlin/               # Unit tests
-    ├── api/CivitaiBackendRetryInterceptorTest.kt
     ├── api/CivitaiThumbnailInterceptorTest.kt
     ├── model/AppBackupTest.kt
     ├── util/CivitaiUrlBuilderTest.kt
@@ -144,7 +142,7 @@ Unidirectional Data Flow (UDF):
 | **Room DB**        | 3 entities                | `favorite_images`, `feed_cache`, `bookmarks`                    |
 | **DataStore**      | Preferences               | All settings, scroll positions, cursors, search state           |
 | **Repositories**   | 8 repos                   | Favorites, Feed, Gallery, Bookmark, Search, Preferences, Backup |
-| **Network**        | Retrofit + OkHttp + Moshi | Feed API, Search API, backend redirect, thumbnail retry         |
+| **Network**        | Retrofit + OkHttp + Moshi | Feed API, Search API, thumbnail retry                            |
 | **Image Loading**  | Coil3                     | Thumbnails, previews, video frames                              |
 | **Video Playback** | Media3 / ExoPlayer        | Pooled players, pinch-to-zoom, autoplay                         |
 
@@ -205,8 +203,8 @@ Unidirectional Data Flow (UDF):
 
 #### `CivitaiInterceptor.kt`
 
-- `L12`: `class CivitaiInterceptor` — OkHttp interceptor for auth, backend redirect, logging
-- `L14`: `override fun intercept(chain)` — Injects Bearer token + User-Agent, redirects Civitai media/feeds/search to backend, adjusts timeouts
+- `L12`: `class CivitaiInterceptor` — OkHttp interceptor for auth, NSFW domain rewrite, logging
+- `L14`: `override fun intercept(chain)` — Injects Bearer token + User-Agent, logs requests and responses
 
 #### `CivitaiThumbnailInterceptor.kt`
 
@@ -218,13 +216,6 @@ Unidirectional Data Flow (UDF):
 - `L36`: `private fun safeProceed(chain, request, url, timeoutMs)` — Executes with timeout, returns null on failure
 - `L56`: `override fun intercept(chain)` — Tries fallback chain with retry, caches valid responses
 - `L96`: `private fun isValidMedia(response)` — Validates real image/video data (magic bytes + content-type)
-
-#### `CivitaiBackendRetryInterceptor.kt`
-
-- `L12`: `class CivitaiBackendRetryInterceptor` — Retries backend requests on 5xx/4xx errors
-- `L15`: `companion object` — Constants: `RETRY_DELAY_SECONDS = 15L`, `MAX_RETRIES = 5`
-- `L20`: `override fun intercept(chain)` — Retries backend requests with 15s delay between attempts
-- `L87`: `private fun isBackendRequest(url)` — Checks if URL matches backend URL prefix
 
 ---
 
@@ -325,11 +316,8 @@ Unidirectional Data Flow (UDF):
 - `L15`: `val Context.dataStore` — Extension property providing DataStore instance
 - `L17`: `class UserPreferencesRepository` — Jetpack DataStore for all settings
 - `L18`: `scope: CoroutineScope` — CoroutineScope for StateFlow operations
-- `L20-63`: `object PreferencesKeys` — All preference keys (NSFW, SORT, PERIOD, TYPE, TAG_IDS, API_KEY, SEARCH_API_KEY, scroll positions, cursors, page limit, grid columns, paths, debug, player settings, backend, onboarding, NSFW favorites, search state)
+- `L20-60`: `object PreferencesKeys` — All preference keys (NSFW, SORT, PERIOD, TYPE, TAG_IDS, API_KEY, SEARCH_API_KEY, scroll positions, cursors, page limit, grid columns, paths, debug, player settings, onboarding, NSFW favorites, search state)
 - `L65`: `val nsfw: Flow<String>` — NSFW filter setting
-- `L68`: `val backendEnabled: Flow<Boolean>` — Backend enabled setting
-- `L73`: `val backendUrl: Flow<String>` — Backend URL setting
-- `L76`: `val backendApiKey: Flow<String>` — Backend API key setting
 - `L81`: `val lastRoute: Flow<String>` — Last visited navigation route
 - `L86`: `val sort: Flow<String>` — Sort setting
 - `L91`: `val period: Flow<String>` — Period setting
@@ -357,9 +345,9 @@ Unidirectional Data Flow (UDF):
 - `L205`: `val feedVideoAutoplay: Flow<Boolean>` — Video autoplay in feed
 - `L210`: `val amoledMode: Flow<Boolean>` — AMOLED black background mode
 - `L215`: `val onboardingCompleted: Flow<Boolean>` — Onboarding completion
-- `L220`: `data class InterceptorSettings` — Combined interceptor settings (apiKey, debug, backend)
+- `L204`: `data class InterceptorSettings` — Combined interceptor settings (apiKey, debug, nsfw)
 - `L228-230`: `_interceptorSettings`, `interceptorSettings: StateFlow<InterceptorSettings>` — Combined settings
-- `L232-248`: `init block` — Combines flows into interceptorSettings, updates `CivitaiUrlBuilder`
+- `L212-224`: `init block` — Combines flows into interceptorSettings
 - `L250`: `suspend fun getCurrentSettings()` — Snapshot of all settings for backup
 - `L284`: `suspend fun importSettings(settings)` — Bulk update settings from backup
 - `L332`: `suspend fun updateFilters(nsfw, sort, period, type, tagIds)` — Updates feed filter params
@@ -371,9 +359,6 @@ Unidirectional Data Flow (UDF):
 - `L413`: `suspend fun updateFavoritesPath(path)` — Updates favorites directory
 - `L422`: `suspend fun updateApiKey(key)` — Updates Civitai API key
 - `L428`: `suspend fun updateSearchApiKey(token)` — Updates search API bearer token
-- `L440`: `suspend fun updateBackendEnabled(enabled)` — Toggles backend enabled
-- `L448`: `suspend fun updateBackendUrl(url)` — Updates backend URL
-- `L454`: `suspend fun updateBackendApiKey(key)` — Updates backend API key
 - `L460`: `suspend fun updateDebugEnabled(enabled)` — Toggles debug logging
 - `L468`: `suspend fun updateFavoritesType(type)` — Updates favorites media type filter
 - `L474`: `suspend fun updateGalleryType(type)` — Updates gallery media type filter
@@ -586,7 +571,7 @@ Unidirectional Data Flow (UDF):
 
 #### `SettingsSidebar.kt`
 
-- `L18`: `fun SettingsSidebar(...)` — API key, search API key, paths, cache, import/export, backend, player settings, appearance
+- `L18`: `fun SettingsSidebar(...)` — API key, search API key, paths, cache, import/export, player settings, appearance
 
 #### `Shimmer.kt`
 
@@ -626,8 +611,6 @@ Unidirectional Data Flow (UDF):
 #### `VideoPlayerModels.kt`
 
 - `L5`: `enum class ScaleMode` — NORMAL, CROP, FULL
-- `L11`: `data class BackendConfig(url, apiKey)` — Backend configuration
-- `L13`: `val LocalBackendConfig` — CompositionLocal for `BackendConfig`
 
 #### `ZoomableImage.kt`
 
@@ -644,18 +627,10 @@ Unidirectional Data Flow (UDF):
 #### `CivitaiUrlBuilder.kt`
 
 - `L5`: `object CivitaiUrlBuilder` — URL compression, expansion, variant building
-- `L16`: `var backendEnabled: Boolean` — Runtime backend enabled flag
-- `L17`: `var backendUrl: String` — Runtime backend URL
-- `L18`: `var backendApiKey: String` — Runtime backend API key
-- `L19`: `const val BACKEND_DOWNLOAD_TIMEOUT_SECONDS` — Backend download timeout (60s)
 - `L21`: `fun compressUrl(url)` — Shortens Civitai URLs for DB storage
 - `L27`: `fun isCivitaiMediaUrl(url)` — Checks if URL is from Civitai CDN
 - `L34`: `fun expandUrl(compressed, type)` — Restores full URLs from compressed format
 - `L47`: `fun extractCivitaiUuid(url)` — Extracts UUID from URL (with caching)
-- `L70`: `private fun wrapBackendUrl(type, quality, url, fallback)` — Wraps URL with backend if enabled
-- `L96`: `fun toBackendUrl(type, quality, uuid)` — Builds backend media URL
-- `L102`: `fun buildBackendFeedUrl(originalUrl)` — Builds backend feed URL
-- `L111`: `fun buildBackendSearchUrl(originalUrl)` — Builds backend search URL
 - `L117`: `fun getThumbnailUrl(url, width)` — Thumbnail variant URL
 - `L123`: `fun getVideoThumbnailUrl(url)` — Video thumbnail variant URL
 - `L133`: `fun getVideoPreviewUrl(url)` — Video preview variant URL
@@ -791,7 +766,7 @@ Unidirectional Data Flow (UDF):
 
 #### `SettingsUiState.kt`
 
-- `L3`: `data class SettingsUiState` — apiKey, searchApiKey, downloadPath, favoritesPath, effectiveFavoritesPath, debugEnabled, backend settings, player settings, amoledMode, cacheSize, lastRoute
+- `L3`: `data class SettingsUiState` — apiKey, searchApiKey, downloadPath, favoritesPath, effectiveFavoritesPath, debugEnabled, player settings, amoledMode, cacheSize, lastRoute
 
 #### `FeedViewModel.kt`
 
@@ -875,9 +850,6 @@ Unidirectional Data Flow (UDF):
 - `L148`: `fun updateDownloadPath(path)` — Updates download directory
 - `L152`: `fun updateFavoritesPath(path)` — Updates favorites directory
 - `L156`: `fun updateDebugEnabled(enabled)` — Toggles debug logging
-- `L160`: `fun updateBackendEnabled(enabled)` — Toggles backend enabled
-- `L164`: `fun updateBackendUrl(url)` — Updates backend URL
-- `L171`: `fun updateBackendApiKey(key)` — Updates backend API key
 - `L178`: `fun updateHidePlayerControls(enabled)` — Toggles video player controls
 - `L182`: `fun updateAlwaysEnableHD(enabled)` — Toggles HD media preference
 - `L186`: `fun updateAlwaysMuteVideo(enabled)` — Toggles video mute
@@ -910,7 +882,6 @@ Unidirectional Data Flow (UDF):
 
 ### Unit Tests
 
-- `api/CivitaiBackendRetryInterceptorTest.kt` — Tests backend retry interceptor behavior
 - `api/CivitaiThumbnailInterceptorTest.kt` — Tests thumbnail interceptor retry and recovery
 - `model/AppBackupTest.kt` — Tests AppBackup serialization/deserialization
 - `util/CivitaiUrlBuilderTest.kt` — Tests URL compression, expansion, and variant building

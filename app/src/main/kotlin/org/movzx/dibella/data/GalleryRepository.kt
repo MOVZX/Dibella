@@ -213,7 +213,7 @@ constructor(
                 val uuid = CivitaiUrlBuilder.extractCivitaiUuid(expanded)
 
                 if (isVideo) {
-                    if (!CivitaiUrlBuilder.backendEnabled && uuid != null) {
+                    if (uuid != null) {
                         urlsToTry.add(
                             "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/$uuid/original=true/$uuid.mp4"
                         )
@@ -243,38 +243,12 @@ constructor(
 
                     for (url in urlsToTry) {
                         try {
-                            val isBackendUrl =
-                                CivitaiUrlBuilder.backendEnabled &&
-                                    CivitaiUrlBuilder.backendUrl.isNotBlank() &&
-                                    url.startsWith(CivitaiUrlBuilder.backendUrl.removeSuffix("/"))
-
                             val request = Request.Builder().url(url).build()
 
-                            val callClient =
-                                if (isBackendUrl) {
-                                    okHttpClient
-                                        .newBuilder()
-                                        .callTimeout(
-                                            CivitaiUrlBuilder.BACKEND_DOWNLOAD_TIMEOUT_SECONDS,
-                                            java.util.concurrent.TimeUnit.SECONDS,
-                                        )
-                                        .build()
-                                } else okHttpClient
-
-                            if (isBackendUrl) {
-                                Logger.d(
-                                    "Dibella_Net",
-                                    "[${image.id}] Backend download with ${CivitaiUrlBuilder.BACKEND_DOWNLOAD_TIMEOUT_SECONDS}s call timeout | URL: $url",
-                                )
-                            } else {
-                                Logger.d(
-                                    "Dibella_Net",
-                                    "[${image.id}] Download attempt | URL: $url",
-                                )
-                            }
+                            Logger.d("Dibella_Net", "[${image.id}] Download attempt | URL: $url")
 
                             val result: String? =
-                                callClient.newCall(request).execute().use { response ->
+                                okHttpClient.newCall(request).execute().use { response ->
                                     if (!response.isSuccessful)
                                         throw Exception("HTTP ${response.code}")
 

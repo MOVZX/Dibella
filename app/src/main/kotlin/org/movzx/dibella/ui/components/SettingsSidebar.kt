@@ -26,15 +26,10 @@ fun SettingsSidebar(
     alwaysEnableHD: Boolean,
     alwaysMuteVideo: Boolean,
     feedVideoAutoplay: Boolean,
-    backendEnabled: Boolean,
-    backendUrl: String,
-    backendApiKey: String,
     onDismiss: () -> Unit,
     onClearCache: () -> Unit,
     onSaveApiKey: (String) -> Unit,
     onSaveBearerToken: (String) -> Unit,
-    onSaveBackendUrl: (String) -> Unit,
-    onSaveBackendApiKey: (String) -> Unit,
     onUpdateDownloadPath: (String?) -> Unit,
     onUpdateFavoritesPath: (String?) -> Unit,
     onPickDirectory: () -> Unit,
@@ -42,7 +37,6 @@ fun SettingsSidebar(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onToggleDebug: (Boolean) -> Unit,
-    onToggleBackend: (Boolean) -> Unit,
     onHidePlayerControls: (Boolean) -> Unit,
     onAlwaysEnableHD: (Boolean) -> Unit,
     onAlwaysMuteVideo: (Boolean) -> Unit,
@@ -52,8 +46,6 @@ fun SettingsSidebar(
 ) {
     var key by remember(apiKey) { mutableStateOf(apiKey) }
     var bearerToken by remember(searchApiKey) { mutableStateOf(searchApiKey) }
-    var bUrl by remember(backendUrl) { mutableStateOf(backendUrl) }
-    var bKey by remember(backendApiKey) { mutableStateOf(backendApiKey) }
     var path by remember(downloadPath) { mutableStateOf(downloadPath ?: "") }
     var favPath by remember(favoritesPath) { mutableStateOf(favoritesPath ?: "") }
     var showAutoplayDialog by remember { mutableStateOf(false) }
@@ -242,75 +234,6 @@ fun SettingsSidebar(
                 Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.btn_save_bearer_token))
-            }
-        }
-
-        SidebarSection(
-            title = stringResource(R.string.section_backend),
-            icon = Icons.Outlined.Cloud,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.label_backend_enabled),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Switch(checked = backendEnabled, onCheckedChange = onToggleBackend)
-            }
-
-            OutlinedTextField(
-                value = bKey,
-                onValueChange = { bKey = it },
-                label = { Text(stringResource(R.string.label_backend_api_key)) },
-                placeholder = { Text(stringResource(R.string.placeholder_backend_api_key)) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                enabled = backendEnabled,
-            )
-
-            Button(
-                onClick = { onSaveBackendApiKey(bKey) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                enabled = backendEnabled && bKey.isNotBlank(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colorResource(R.color.success),
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            ) {
-                Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.btn_save_backend_api_key))
-            }
-
-            OutlinedTextField(
-                value = bUrl,
-                onValueChange = { bUrl = it },
-                label = { Text(stringResource(R.string.label_backend_url)) },
-                placeholder = { Text(stringResource(R.string.placeholder_backend_url)) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                enabled = backendEnabled,
-            )
-
-            Button(
-                onClick = { onSaveBackendUrl(bUrl) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                enabled = backendEnabled && bUrl.isNotBlank(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colorResource(R.color.success),
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            ) {
-                Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.btn_save_backend_url))
             }
         }
 

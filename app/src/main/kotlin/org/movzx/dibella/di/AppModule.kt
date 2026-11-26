@@ -15,7 +15,6 @@ import javax.inject.Singleton
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import org.movzx.dibella.api.CivitaiApi
-import org.movzx.dibella.api.CivitaiBackendRetryInterceptor
 import org.movzx.dibella.api.CivitaiSearchApi
 import org.movzx.dibella.data.AppDatabase
 import org.movzx.dibella.data.FavoriteImageDao
@@ -37,7 +36,6 @@ object AppModule {
     @Singleton
     fun provideOkHttpClient(
         civitaiInterceptor: org.movzx.dibella.api.CivitaiInterceptor,
-        backendRetryInterceptor: CivitaiBackendRetryInterceptor,
     ): OkHttpClient {
         val dispatcher =
             okhttp3.Dispatcher().apply {
@@ -51,17 +49,8 @@ object AppModule {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(civitaiInterceptor)
-            .addInterceptor(backendRetryInterceptor)
             .addInterceptor(org.movzx.dibella.api.CivitaiThumbnailInterceptor())
             .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideCivitaiBackendRetryInterceptor(
-        preferencesRepository: UserPreferencesRepository
-    ): CivitaiBackendRetryInterceptor {
-        return CivitaiBackendRetryInterceptor(preferencesRepository)
     }
 
     @Provides

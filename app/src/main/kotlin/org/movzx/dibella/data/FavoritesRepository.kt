@@ -422,7 +422,7 @@ class FavoritesRepository(
                         )
 
                     if (image.type == TYPE_VIDEO) {
-                        val skipExtraction = CivitaiUrlBuilder.backendEnabled
+                        val skipExtraction = false
 
                         var downloadSuccess =
                             downloadFile(
@@ -633,7 +633,7 @@ class FavoritesRepository(
                     if (downloadTempFile.exists() && downloadTempFile.length() > 10) {
                         var currentFile = downloadTempFile
                         var alreadyOptimized = false
-                        val skipExtraction = CivitaiUrlBuilder.backendEnabled
+                        val skipExtraction = false
 
                         if (expectedType != null) {
                             val bytes =
@@ -789,30 +789,13 @@ class FavoritesRepository(
                         } else false
                     } else false
                 } else {
-                    val isBackendUrl =
-                        CivitaiUrlBuilder.backendEnabled &&
-                            url.startsWith(CivitaiUrlBuilder.backendUrl.removeSuffix("/"))
-
-                    Logger.e(
-                        "Dibella_Net",
-                        if (isBackendUrl)
-                            "Backend GET ${response.code} | URL: $url | Status: ${response.message}"
-                        else "GET ${response.code} | URL: $url",
-                    )
+                    Logger.e("Dibella_Net", "GET ${response.code} | URL: $url")
 
                     false
                 }
             }
         } catch (e: Exception) {
-            val isBackendUrl =
-                CivitaiUrlBuilder.backendEnabled &&
-                    url.startsWith(CivitaiUrlBuilder.backendUrl.removeSuffix("/"))
-
-            Logger.e(
-                "Dibella_Net",
-                if (isBackendUrl) "Backend Download Exception: ${e.message} | URL: $url"
-                else "Download Exception: ${e.message} | URL: $url",
-            )
+            Logger.e("Dibella_Net", "Download Exception: ${e.message} | URL: $url")
             false
         } finally {
             if (downloadTempFile.exists()) downloadTempFile.delete()

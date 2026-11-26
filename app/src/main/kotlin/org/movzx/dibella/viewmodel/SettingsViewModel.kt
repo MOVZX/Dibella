@@ -41,9 +41,6 @@ constructor(
                         repository.favoritesPath,
                         repository.effectiveFavoritesPath,
                         repository.debugEnabled,
-                        repository.backendEnabled,
-                        repository.backendUrl,
-                        repository.backendApiKey,
                         repository.lastRoute,
                     )
                 ) { values ->
@@ -53,10 +50,7 @@ constructor(
                     @Suppress("UNCHECKED_CAST") val favoritesPath = values[3] as? String
                     @Suppress("UNCHECKED_CAST") val effectiveFavoritesPath = values[4] as String
                     @Suppress("UNCHECKED_CAST") val debugEnabled = values[5] as Boolean
-                    @Suppress("UNCHECKED_CAST") val backendEnabled = values[6] as Boolean
-                    @Suppress("UNCHECKED_CAST") val backendUrl = values[7] as String
-                    @Suppress("UNCHECKED_CAST") val backendApiKey = values[8] as String
-                    @Suppress("UNCHECKED_CAST") val lastRoute = values[9] as? String
+                    @Suppress("UNCHECKED_CAST") val lastRoute = values[6] as? String
 
                     SettingsUiState(
                         apiKey = apiKey,
@@ -65,9 +59,6 @@ constructor(
                         favoritesPath = favoritesPath,
                         effectiveFavoritesPath = effectiveFavoritesPath,
                         debugEnabled = debugEnabled,
-                        backendEnabled = backendEnabled,
-                        backendUrl = backendUrl,
-                        backendApiKey = backendApiKey,
                         lastRoute = lastRoute,
                     )
                 }
@@ -80,9 +71,6 @@ constructor(
                             favoritesPath = newState.favoritesPath,
                             effectiveFavoritesPath = newState.effectiveFavoritesPath,
                             debugEnabled = newState.debugEnabled,
-                            backendEnabled = newState.backendEnabled,
-                            backendUrl = newState.backendUrl,
-                            backendApiKey = newState.backendApiKey,
                             lastRoute = newState.lastRoute,
                         )
                     }
@@ -155,24 +143,6 @@ constructor(
 
     fun updateDebugEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.updateDebugEnabled(enabled) }
-    }
-
-    fun updateBackendEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.updateBackendEnabled(enabled) }
-    }
-
-    fun updateBackendUrl(url: String) {
-        viewModelScope.launch {
-            repository.updateBackendUrl(url)
-            sendMessage(R.string.msg_backend_url_saved)
-        }
-    }
-
-    fun updateBackendApiKey(key: String) {
-        viewModelScope.launch {
-            repository.updateBackendApiKey(key)
-            sendMessage(R.string.msg_backend_api_key_saved)
-        }
     }
 
     fun updateHidePlayerControls(enabled: Boolean) {

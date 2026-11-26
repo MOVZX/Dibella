@@ -150,33 +150,15 @@ private fun ExoVideoPlayer(
 ) {
     val context = LocalContext.current
     val manager = LocalVideoPlayerManager.current
-    val config = LocalBackendConfig.current
     val currentIsPlaying by rememberUpdatedState(isPlaying)
 
     val dataSourceFactory =
-        remember(url, config) {
-            val backendUrl = config.url
-            val backendApiKey = config.apiKey
-
-            val backendDomain =
-                try {
-                    java.net.URL(backendUrl).host
-                } catch (e: Exception) {
-                    ""
-                }
-
-            val isBackend = backendDomain.isNotBlank() && url.contains(backendDomain)
-
+        remember(url) {
             val httpFactory =
                 androidx.media3.datasource.DefaultHttpDataSource.Factory().apply {
                     setUserAgent(
                         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
                     )
-
-                    if (isBackend && backendApiKey.isNotBlank())
-                        setDefaultRequestProperties(
-                            mapOf("Authorization" to "Bearer $backendApiKey")
-                        )
                 }
 
             androidx.media3.datasource.DefaultDataSource.Factory(context, httpFactory)

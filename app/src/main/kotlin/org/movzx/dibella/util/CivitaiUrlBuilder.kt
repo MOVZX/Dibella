@@ -13,10 +13,6 @@ object CivitaiUrlBuilder {
         )
 
     private val uuidCache = java.util.Collections.synchronizedMap(mutableMapOf<String, String>())
-    var backendEnabled: Boolean = false
-    var backendUrl: String = ""
-    var backendApiKey: String = ""
-    const val BACKEND_DOWNLOAD_TIMEOUT_SECONDS = 60L
 
     fun compressUrl(url: String): String {
         if (!url.startsWith(URL_PREFIX)) return url
@@ -67,97 +63,42 @@ object CivitaiUrlBuilder {
         return uuid
     }
 
-    private fun wrapBackendUrl(
-        type: String,
-        quality: String,
-        url: String,
-        fallback: () -> String,
-    ): String {
-        if (backendEnabled && backendUrl.isNotBlank()) {
-            val uuid = extractCivitaiUuid(url)
-
-            if (uuid != null) {
-                val actualType =
-                    if (
-                        type == "image" &&
-                            (url.contains(".mp4") ||
-                                url.contains(".webm") ||
-                                url.contains("transcode=true"))
-                    )
-                        "video"
-                    else type
-                return "${backendUrl.removeSuffix("/")}/api/v1/$actualType/$quality/$uuid"
-            }
-        }
-
-        return fallback()
-    }
-
-    fun toBackendUrl(type: String, quality: String, uuid: String): String {
-        if (backendUrl.isBlank()) return "${URL_PREFIX}$uuid/original=true/$uuid.jpg"
-
-        return "${backendUrl.removeSuffix("/")}/api/v1/$type/$quality/$uuid"
-    }
-
-    fun buildBackendFeedUrl(originalUrl: String): String {
-        if (!backendEnabled || backendUrl.isBlank()) return originalUrl
-
-        val originalUri = originalUrl.toUri()
-        val query = originalUri.query
-
-        return "${backendUrl.removeSuffix("/")}/api/v1/feeds?$query"
-    }
-
-    fun buildBackendSearchUrl(originalUrl: String): String {
-        if (!backendEnabled || backendUrl.isBlank()) return originalUrl
-
-        return "${backendUrl.removeSuffix("/")}/api/v1/search"
-    }
-
     fun getThumbnailUrl(url: String, width: Int): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return wrapBackendUrl("image", "thumbnail", url) { modifyUrl(url, "width=$width") }
+        return modifyUrl(url, "width=$width")
     }
 
     fun getVideoThumbnailUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return wrapBackendUrl("video", "thumbnail", url) {
-            val baseUrl = getBaseUrl(url)
+        val baseUrl = getBaseUrl(url)
 
-            "$baseUrl/anim=false,transcode=true,width=450,original=false,optimized=true"
-        }
+        return "$baseUrl/anim=false,transcode=true,width=450,original=false,optimized=true"
     }
 
     fun getVideoPreviewUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return wrapBackendUrl("video", "preview", url) {
-            val baseUrl = getBaseUrl(url)
+        val baseUrl = getBaseUrl(url)
 
-            "$baseUrl/transcode=true,width=450,optimized=true"
-        }
+        return "$baseUrl/transcode=true,width=450,optimized=true"
     }
 
     fun getVideoOriginalUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return wrapBackendUrl("video", "original", url) {
-            val uuid = extractCivitaiUuid(url)
+        val uuid = extractCivitaiUuid(url)
 
-            if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.mp4" else url
-        }
+        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.mp4" else url
     }
 
     fun getImageOriginalUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return wrapBackendUrl("image", "original", url) {
-            val uuid = extractCivitaiUuid(url)
+        val uuid = extractCivitaiUuid(url)
 
-            if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.jpg" else url
-        }
+        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.jpg" else url
     }
 
     fun getFallbackChain(url: String): List<String> {

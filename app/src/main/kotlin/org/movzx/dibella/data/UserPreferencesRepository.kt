@@ -48,9 +48,6 @@ class UserPreferencesRepository(private val context: Context) {
         val FEED_VIDEO_AUTOPLAY = booleanPreferencesKey("feed_video_autoplay")
         val AMOLED_MODE = booleanPreferencesKey("amoled_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
-        val BACKEND_ENABLED = booleanPreferencesKey("backend_enabled")
-        val BACKEND_URL = stringPreferencesKey("backend_url")
-        val BACKEND_API_KEY = stringPreferencesKey("backend_api_key")
         val SHOW_NSFW_FAVORITES = booleanPreferencesKey("show_nsfw_favorites")
         val SEARCH_API_KEY = stringPreferencesKey("SEARCH_API_KEY")
         val SEARCH_QUERY = stringPreferencesKey("search_query")
@@ -64,19 +61,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     val nsfw: Flow<String> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.NSFW] ?: "None" }
-
-    val backendEnabled: Flow<Boolean> =
-        context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.BACKEND_ENABLED] ?: false
-        }
-
-    val backendUrl: Flow<String> =
-        context.dataStore.data.map { preferences -> preferences[PreferencesKeys.BACKEND_URL] ?: "" }
-
-    val backendApiKey: Flow<String> =
-        context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.BACKEND_API_KEY] ?: ""
-        }
 
     val lastRoute: Flow<String> =
         context.dataStore.data.map { preferences ->
@@ -220,38 +204,26 @@ class UserPreferencesRepository(private val context: Context) {
     data class InterceptorSettings(
         val apiKey: String,
         val debugEnabled: Boolean,
-        val backendEnabled: Boolean,
-        val backendUrl: String,
-        val backendApiKey: String,
         val nsfw: String,
     )
 
     private val _interceptorSettings =
-        MutableStateFlow(InterceptorSettings("", false, false, "", "", "None"))
+        MutableStateFlow(InterceptorSettings("", false, "None"))
     val interceptorSettings: StateFlow<InterceptorSettings> = _interceptorSettings.asStateFlow()
 
     init {
         combine(
                 apiKey,
                 debugEnabled,
-                backendEnabled,
-                backendUrl,
-                backendApiKey,
             ) { key: String,
-                debug: Boolean,
-                bEnabled: Boolean,
-                bUrl: String,
-                bKey: String ->
-                InterceptorSettings(key, debug, bEnabled, bUrl, bKey, "None")
+                debug: Boolean ->
+                InterceptorSettings(key, debug, "None")
             }
             .combine(nsfw) { settings, nsfwLevel ->
                 settings.copy(nsfw = nsfwLevel)
             }
             .onEach { settings ->
                 _interceptorSettings.value = settings
-                org.movzx.dibella.util.CivitaiUrlBuilder.backendEnabled = settings.backendEnabled
-                org.movzx.dibella.util.CivitaiUrlBuilder.backendUrl = settings.backendUrl
-                org.movzx.dibella.util.CivitaiUrlBuilder.backendApiKey = settings.backendApiKey
             }
             .launchIn(scope)
     }
@@ -273,9 +245,6 @@ class UserPreferencesRepository(private val context: Context) {
             alwaysEnableHD = prefs[PreferencesKeys.ALWAYS_ENABLE_HD] ?: false,
             alwaysMuteVideo = prefs[PreferencesKeys.ALWAYS_MUTE_VIDEO] ?: false,
             feedVideoAutoplay = prefs[PreferencesKeys.FEED_VIDEO_AUTOPLAY] ?: false,
-            backendEnabled = prefs[PreferencesKeys.BACKEND_ENABLED] ?: false,
-            backendUrl = prefs[PreferencesKeys.BACKEND_URL] ?: "",
-            backendApiKey = prefs[PreferencesKeys.BACKEND_API_KEY] ?: "",
             feedScrollIndexImage = prefs[PreferencesKeys.FEED_SCROLL_INDEX_IMAGE] ?: 0,
             feedScrollOffsetImage = prefs[PreferencesKeys.FEED_SCROLL_OFFSET_IMAGE] ?: 0,
             feedScrollIndexVideo = prefs[PreferencesKeys.FEED_SCROLL_INDEX_VIDEO] ?: 0,
@@ -310,9 +279,6 @@ class UserPreferencesRepository(private val context: Context) {
             preferences[PreferencesKeys.ALWAYS_ENABLE_HD] = settings.alwaysEnableHD
             preferences[PreferencesKeys.ALWAYS_MUTE_VIDEO] = settings.alwaysMuteVideo
             preferences[PreferencesKeys.FEED_VIDEO_AUTOPLAY] = settings.feedVideoAutoplay
-            preferences[PreferencesKeys.BACKEND_ENABLED] = settings.backendEnabled
-            preferences[PreferencesKeys.BACKEND_URL] = settings.backendUrl
-            preferences[PreferencesKeys.BACKEND_API_KEY] = settings.backendApiKey
             preferences[PreferencesKeys.FEED_SCROLL_INDEX_IMAGE] = settings.feedScrollIndexImage
             preferences[PreferencesKeys.FEED_SCROLL_OFFSET_IMAGE] = settings.feedScrollOffsetImage
             preferences[PreferencesKeys.FEED_SCROLL_INDEX_VIDEO] = settings.feedScrollIndexVideo
@@ -444,26 +410,6 @@ class UserPreferencesRepository(private val context: Context) {
             if (token.isBlank()) preferences.remove(PreferencesKeys.SEARCH_API_KEY)
             else preferences[PreferencesKeys.SEARCH_API_KEY] = token
         }
-    }
-
-    suspend fun updateBackendEnabled(enabled: Boolean) {
-        Logger.d("Dibella_Prefs", "updateBackendEnabled: $enabled")
-
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.BACKEND_ENABLED] = enabled
-        }
-    }
-
-    suspend fun updateBackendUrl(url: String) {
-        Logger.d("Dibella_Prefs", "updateBackendUrl: $url")
-
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BACKEND_URL] = url }
-    }
-
-    suspend fun updateBackendApiKey(key: String) {
-        Logger.d("Dibella_Prefs", "updateBackendApiKey: ${if (key.isBlank()) "cleared" else "set"}")
-
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BACKEND_API_KEY] = key }
     }
 
     suspend fun updateDebugEnabled(enabled: Boolean) {
