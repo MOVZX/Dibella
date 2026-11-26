@@ -24,8 +24,9 @@ fun FilterSidebar(
     period: String,
     type: String,
     tagIds: String?,
+    baseModel: String?,
     onDismiss: () -> Unit,
-    onFilterChange: (String, String, String, String, String?) -> Unit,
+    onFilterChange: (String, String, String, String, String?, String?) -> Unit,
     onResetFilters: () -> Unit,
     amoledMode: Boolean = false,
 ) {
@@ -46,6 +47,11 @@ fun FilterSidebar(
     var currentPeriod by remember(period) { mutableStateOf(period) }
     var currentType by remember(type) { mutableStateOf(type) }
     var currentTagIds by remember(tagIds) { mutableStateOf(tagIds) }
+    var currentBaseModel by remember(baseModel) { mutableStateOf(baseModel) }
+
+    val imageBaseModels = stringArrayResource(R.array.image_base_models)
+    val videoBaseModels = stringArrayResource(R.array.video_base_models)
+    val baseModelOptions = if (currentType == "video") videoBaseModels else imageBaseModels
 
     val selectedTagIdsList =
         remember(currentTagIds) {
@@ -68,7 +74,14 @@ fun FilterSidebar(
             title = stringResource(R.string.dialog_apply_filters_title),
             message = stringResource(R.string.dialog_apply_filters_msg),
             onConfirm = {
-                onFilterChange(currentNsfw, currentSort, currentPeriod, currentType, currentTagIds)
+                onFilterChange(
+                    currentNsfw,
+                    currentSort,
+                    currentPeriod,
+                    currentType,
+                    currentTagIds,
+                    currentBaseModel,
+                )
                 onDismiss()
                 showApplyConfirm = false
             },
@@ -135,13 +148,49 @@ fun FilterSidebar(
                 contentTypes.forEach { option ->
                     FilterChip(
                         selected = currentType == option,
-                        onClick = { currentType = option },
+                        onClick = {
+                            currentType = option
+                            val options = if (option == "video") videoBaseModels else imageBaseModels
+                            if (currentBaseModel != null && currentBaseModel !in options)
+                                currentBaseModel = null
+                        },
                         label = {
                             Text(
                                 if (option == "video") stringResource(R.string.opt_video)
                                 else stringResource(R.string.opt_image)
                             )
                         },
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorResource(R.color.primary),
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                    )
+                }
+            }
+        }
+
+        SidebarSection(
+            title = stringResource(R.string.base_model),
+            icon = Icons.Default.AutoAwesome,
+        ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = currentBaseModel == null,
+                    onClick = { currentBaseModel = null },
+                    label = { Text(stringResource(R.string.opt_any_model)) },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colorResource(R.color.primary),
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                )
+
+                baseModelOptions.forEach { option ->
+                    FilterChip(
+                        selected = currentBaseModel == option,
+                        onClick = { currentBaseModel = option },
+                        label = { Text(option) },
                         colors =
                             FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colorResource(R.color.primary),

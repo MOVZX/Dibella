@@ -13,6 +13,7 @@ interface CivitaiApi {
         @Query("period") period: String = "AllTime",
         @Query("type") type: String = "image",
         @Query("tags") tags: String? = null,
+        @Query("baseModels") baseModels: String? = null,
         @Query("withMeta") withMeta: Boolean = false,
         @Query("useIndex") useIndex: Boolean = true,
         @Query("cursor") cursor: String? = null,

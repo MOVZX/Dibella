@@ -350,10 +350,11 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                         period = feedUiState.period,
                                         type = feedUiState.type,
                                         tagIds = feedUiState.tagIds,
+                                        baseModel = feedUiState.baseModel,
                                         amoledMode = settingsState.amoledMode,
                                         onDismiss = { scope.launch { rightDrawerState.close() } },
-                                        onFilterChange = { n, s, p, t, tg ->
-                                            feedViewModel.updateFilters(n, s, p, t, tg)
+                                        onFilterChange = { n, s, p, t, tg, bm ->
+                                            feedViewModel.updateFilters(n, s, p, t, tg, bm)
                                         },
                                         onResetFilters = { feedViewModel.resetFilters() },
                                     )

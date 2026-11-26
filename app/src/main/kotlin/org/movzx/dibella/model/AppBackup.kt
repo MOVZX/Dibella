@@ -9,6 +9,7 @@ data class AppSettingsBackup(
     val period: String,
     val type: String,
     val tagIds: String?,
+    val baseModel: String? = null,
     val pageLimit: Int,
     val gridColumns: Int,
     val apiKey: String?,

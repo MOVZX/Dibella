@@ -23,6 +23,7 @@ class UserPreferencesRepository(private val context: Context) {
         val PERIOD = stringPreferencesKey("period")
         val TYPE = stringPreferencesKey("type")
         val TAG_IDS = stringPreferencesKey("tag_ids")
+        val BASE_MODEL = stringPreferencesKey("base_model")
         val API_KEY = stringPreferencesKey("api_key")
         val FEED_SCROLL_INDEX_IMAGE = intPreferencesKey("feed_scroll_index_image")
         val FEED_SCROLL_OFFSET_IMAGE = intPreferencesKey("feed_scroll_offset_image")
@@ -82,6 +83,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     val tagIds: Flow<String?> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.TAG_IDS] }
+
+    val baseModel: Flow<String?> =
+        context.dataStore.data.map { preferences -> preferences[PreferencesKeys.BASE_MODEL] }
 
     val apiKey: Flow<String> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.API_KEY] ?: "" }
@@ -237,6 +241,7 @@ class UserPreferencesRepository(private val context: Context) {
             period = prefs[PreferencesKeys.PERIOD] ?: "AllTime",
             type = prefs[PreferencesKeys.TYPE] ?: "image",
             tagIds = prefs[PreferencesKeys.TAG_IDS],
+            baseModel = prefs[PreferencesKeys.BASE_MODEL],
             pageLimit = prefs[PreferencesKeys.PAGE_LIMIT] ?: 200,
             gridColumns = prefs[PreferencesKeys.GRID_COLUMNS] ?: 3,
             apiKey = prefs[PreferencesKeys.API_KEY]?.takeIf { it.isNotBlank() },
@@ -270,6 +275,9 @@ class UserPreferencesRepository(private val context: Context) {
 
             if (settings.tagIds != null) preferences[PreferencesKeys.TAG_IDS] = settings.tagIds
             else preferences.remove(PreferencesKeys.TAG_IDS)
+
+            if (settings.baseModel != null) preferences[PreferencesKeys.BASE_MODEL] = settings.baseModel
+            else preferences.remove(PreferencesKeys.BASE_MODEL)
 
             preferences[PreferencesKeys.PAGE_LIMIT] = settings.pageLimit
             preferences[PreferencesKeys.GRID_COLUMNS] = settings.gridColumns
@@ -310,10 +318,11 @@ class UserPreferencesRepository(private val context: Context) {
         period: String,
         type: String,
         tagIds: String?,
+        baseModel: String?,
     ) {
         Logger.d(
             "Dibella_Prefs",
-            "updateFilters: nsfw=$nsfw sort=$sort period=$period type=$type tags=$tagIds",
+            "updateFilters: nsfw=$nsfw sort=$sort period=$period type=$type tags=$tagIds baseModel=$baseModel",
         )
 
         context.dataStore.edit { preferences ->
@@ -324,6 +333,9 @@ class UserPreferencesRepository(private val context: Context) {
 
             if (tagIds == null) preferences.remove(PreferencesKeys.TAG_IDS)
             else preferences[PreferencesKeys.TAG_IDS] = tagIds
+
+            if (baseModel == null) preferences.remove(PreferencesKeys.BASE_MODEL)
+            else preferences[PreferencesKeys.BASE_MODEL] = baseModel
         }
     }
 

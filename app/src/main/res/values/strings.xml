@@ -35,6 +35,8 @@
     <string name="sort">Sort By</string>
     <string name="period">Period</string>
     <string name="content_type">Content Type</string>
+    <string name="base_model">Base Model</string>
+    <string name="opt_any_model">Any</string>
     <string name="tags">Tags</string>
 
     <!-- Sidebar Functional Sections -->

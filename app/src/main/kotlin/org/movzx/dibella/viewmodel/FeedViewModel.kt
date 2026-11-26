@@ -51,6 +51,7 @@ constructor(
                     repository.gridColumns,
                     favoritesRepository.favoriteIds,
                     repository.effectiveFavoritesPath,
+                    repository.baseModel,
                 ) { values ->
                     values
                 }
@@ -64,11 +65,13 @@ constructor(
                     val gridColumns = values[6] as Int
                     @Suppress("UNCHECKED_CAST") val favoriteIds = values[7] as Set<Long>
                     @Suppress("UNCHECKED_CAST") val favoritesPath = values[8] as String
+                    val baseModel = values[9] as? String
                     val nsfwChanged = nsfw != _uiState.value.nsfw
                     val sortChanged = sort != _uiState.value.sort
                     val periodChanged = period != _uiState.value.period
                     val typeChanged = type != _uiState.value.type
                     val tagsChanged = tagIds != _uiState.value.tagIds
+                    val baseModelChanged = baseModel != _uiState.value.baseModel
 
                     val shouldResetRestoration =
                         !BaseViewModel.isImporting &&
@@ -77,6 +80,7 @@ constructor(
                                 sortChanged ||
                                 periodChanged ||
                                 tagsChanged ||
+                                baseModelChanged ||
                                 typeChanged)
 
                     _uiState.update {
@@ -86,6 +90,7 @@ constructor(
                             period = period,
                             type = type,
                             tagIds = tagIds,
+                            baseModel = baseModel,
                             pageLimit = pageLimit,
                             gridColumns = gridColumns,
                             favoriteIds = favoriteIds,
@@ -102,6 +107,7 @@ constructor(
                                 sortChanged ||
                                 periodChanged ||
                                 tagsChanged ||
+                                baseModelChanged ||
                                 typeChanged)
                     ) {
                         refresh()
@@ -238,6 +244,7 @@ constructor(
                         sort = _uiState.value.sort,
                         period = _uiState.value.period,
                         tagIds = _uiState.value.tagIds,
+                        baseModel = _uiState.value.baseModel,
                         limit = _uiState.value.pageLimit,
                         cursor = targetCursor,
                         isNew = isNew,
@@ -278,13 +285,22 @@ constructor(
         }
     }
 
-    fun updateFilters(nsfw: String, sort: String, period: String, type: String, tagIds: String?) {
-        viewModelScope.launch { repository.updateFilters(nsfw, sort, period, type, tagIds) }
+    fun updateFilters(
+        nsfw: String,
+        sort: String,
+        period: String,
+        type: String,
+        tagIds: String?,
+        baseModel: String?,
+    ) {
+        viewModelScope.launch {
+            repository.updateFilters(nsfw, sort, period, type, tagIds, baseModel)
+        }
     }
 
     fun resetFilters() {
         viewModelScope.launch {
-            repository.updateFilters("None", "Most Reactions", "AllTime", "image", null)
+            repository.updateFilters("None", "Most Reactions", "AllTime", "image", null, null)
         }
     }
 
@@ -344,6 +360,7 @@ constructor(
                 period = bookmark.period,
                 type = bookmark.type,
                 tagIds = bookmark.tags?.ifEmpty { null },
+                baseModel = null,
             )
 
             val cursor = bookmark.cursor.ifEmpty { null }

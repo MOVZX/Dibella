@@ -13,6 +13,18 @@
         <item>video</item>
     </string-array>
 
+    <!-- Base Models -->
+    <string-array name="image_base_models">
+        <item>Krea 2</item>
+        <item>Krea 2 Turbo</item>
+        <item>MiniMax H3 Image</item>
+        <item>MOSS Image</item>
+    </string-array>
+
+    <string-array name="video_base_models">
+        <item>MiniMax H3</item>
+    </string-array>
+
     <!-- NSFW Levels -->
     <string-array name="nsfw_levels">
         <item>None</item>

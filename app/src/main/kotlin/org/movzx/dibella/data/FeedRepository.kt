@@ -30,6 +30,7 @@ constructor(
         sort: String,
         period: String,
         tagIds: String?,
+        baseModel: String?,
         limit: Int,
         cursor: String?,
         isNew: Boolean,
@@ -58,6 +59,7 @@ constructor(
                         period = period,
                         type = type,
                         tags = tagIds,
+                        baseModels = baseModel,
                         cursor = apiCursor,
                     )
 
