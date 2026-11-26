@@ -53,6 +53,12 @@ fun FilterSidebar(
     val videoBaseModels = stringArrayResource(R.array.video_base_models)
     val baseModelOptions = if (currentType == "video") videoBaseModels else imageBaseModels
 
+    val selectedBaseModels =
+        remember(currentBaseModel) {
+            currentBaseModel?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?: emptyList()
+        }
+
     val selectedTagIdsList =
         remember(currentTagIds) {
             currentTagIds?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
@@ -151,8 +157,9 @@ fun FilterSidebar(
                         onClick = {
                             currentType = option
                             val options = if (option == "video") videoBaseModels else imageBaseModels
-                            if (currentBaseModel != null && currentBaseModel !in options)
-                                currentBaseModel = null
+                            val valid = selectedBaseModels.filter { it in options }
+
+                            currentBaseModel = if (valid.isEmpty()) null else valid.joinToString(",")
                         },
                         label = {
                             Text(
@@ -176,7 +183,7 @@ fun FilterSidebar(
         ) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
-                    selected = currentBaseModel == null,
+                    selected = selectedBaseModels.isEmpty(),
                     onClick = { currentBaseModel = null },
                     label = { Text(stringResource(R.string.opt_any_model)) },
                     colors =
@@ -187,9 +194,18 @@ fun FilterSidebar(
                 )
 
                 baseModelOptions.forEach { option ->
+                    val isSelected = selectedBaseModels.contains(option)
+
                     FilterChip(
-                        selected = currentBaseModel == option,
-                        onClick = { currentBaseModel = option },
+                        selected = isSelected,
+                        onClick = {
+                            val newList =
+                                if (isSelected) selectedBaseModels - option
+                                else selectedBaseModels + option
+
+                            currentBaseModel =
+                                if (newList.isEmpty()) null else newList.joinToString(",")
+                        },
                         label = { Text(option) },
                         colors =
                             FilterChipDefaults.filterChipColors(
