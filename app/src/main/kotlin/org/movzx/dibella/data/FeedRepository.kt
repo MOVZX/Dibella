@@ -105,11 +105,6 @@ constructor(
                     "API Request | Type: $type, Limit: $limit, Cursor: $currentCursor",
                 )
 
-                val apiCursor = currentCursor?.let {
-                    val base = it.substringBefore("|")
-                    "$base|bdx:{}"
-                }
-
                 val response =
                     civitaiApi.getImages(
                         limit = limit,
@@ -119,7 +114,7 @@ constructor(
                         type = type,
                         tags = tagIds,
                         baseModels = baseModel,
-                        cursor = apiCursor,
+                        cursor = currentCursor,
                     )
 
                 val items = response.items.distinctBy { it.id }
@@ -140,10 +135,8 @@ constructor(
 
                 Logger.e("Dibella_Net", "API Error (Attempt $attempt): ${e.message}")
 
-                val newCursor = currentCursor?.let {
-                    val base = it.substringBefore("|").toLongOrNull()?.let { n -> (n + 1).toString() }
-                    base
-                }
+                val newCursor =
+                    currentCursor?.toLongOrNull()?.let { n -> (n + 1).toString() }
 
                 if (newCursor != null) {
                     currentCursor = newCursor

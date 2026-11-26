@@ -342,7 +342,7 @@ constructor(
                     sort = currentState.sort,
                     period = currentState.period,
                     nsfw = currentState.nsfw,
-                    cursor = cursor.substringBefore("|"),
+                    cursor = cursor,
                     tags = currentState.tagIds,
                 )
             )
