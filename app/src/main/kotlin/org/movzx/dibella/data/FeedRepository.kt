@@ -20,9 +20,7 @@ constructor(
 ) {
     suspend fun getGenerationInfo(imageId: Long): GenerationInfo {
         val apiKey =
-            preferencesRepository.apiKey.first().ifBlank {
-                preferencesRepository.searchApiKey.first()
-            }
+            preferencesRepository.apiKey.first()
         val authorization = "Bearer $apiKey"
         val nsfw = preferencesRepository.nsfw.first()
 

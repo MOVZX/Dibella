@@ -50,7 +50,6 @@ class UserPreferencesRepository(private val context: Context) {
         val AMOLED_MODE = booleanPreferencesKey("amoled_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val SHOW_NSFW_FAVORITES = booleanPreferencesKey("show_nsfw_favorites")
-        val SEARCH_API_KEY = stringPreferencesKey("SEARCH_API_KEY")
         val SEARCH_QUERY = stringPreferencesKey("search_query")
         val SEARCH_TYPE = stringPreferencesKey("search_type")
         val SEARCH_SORT = stringPreferencesKey("search_sort")
@@ -89,11 +88,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     val apiKey: Flow<String> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.API_KEY] ?: "" }
-
-    val searchApiKey: Flow<String> =
-        context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.SEARCH_API_KEY] ?: ""
-        }
 
     val searchQuery: Flow<String> =
         context.dataStore.data.map { preferences ->
@@ -259,7 +253,6 @@ class UserPreferencesRepository(private val context: Context) {
             galleryScrollOffset = prefs[PreferencesKeys.GALLERY_SCROLL_OFFSET] ?: 0,
             nextCursorImage = prefs[PreferencesKeys.NEXT_CURSOR_IMAGE],
             nextCursorVideo = prefs[PreferencesKeys.NEXT_CURSOR_VIDEO],
-            searchApiKey = prefs[PreferencesKeys.SEARCH_API_KEY],
         )
     }
 
@@ -306,8 +299,6 @@ class UserPreferencesRepository(private val context: Context) {
             if (settings.nextCursorVideo != null)
                 preferences[videoCursorKey] = settings.nextCursorVideo
             else preferences.remove(videoCursorKey)
-
-            settings.searchApiKey?.let { preferences[PreferencesKeys.SEARCH_API_KEY] = it }
         }
     }
 
@@ -409,18 +400,6 @@ class UserPreferencesRepository(private val context: Context) {
         Logger.d("Dibella_Prefs", "updateApiKey: ${if (key.isBlank()) "cleared" else "set"}")
 
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.API_KEY] = key }
-    }
-
-    suspend fun updateSearchApiKey(token: String) {
-        Logger.d(
-            "Dibella_Prefs",
-            "updateSearchApiKey: ${if (token.isBlank()) "cleared" else "set"}",
-        )
-
-        context.dataStore.edit { preferences ->
-            if (token.isBlank()) preferences.remove(PreferencesKeys.SEARCH_API_KEY)
-            else preferences[PreferencesKeys.SEARCH_API_KEY] = token
-        }
     }
 
     suspend fun updateDebugEnabled(enabled: Boolean) {

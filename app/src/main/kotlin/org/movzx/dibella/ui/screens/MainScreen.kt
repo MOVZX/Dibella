@@ -387,7 +387,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                     SettingsSidebar(
                                         cacheSize = settingsState.cacheSize,
                                         apiKey = settingsState.apiKey,
-                                        searchApiKey = settingsState.searchApiKey,
                                         downloadPath = settingsState.downloadPath,
                                         favoritesPath = settingsState.favoritesPath,
                                         debugEnabled = settingsState.debugEnabled,
@@ -399,9 +398,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                         onDismiss = { scope.launch { rightDrawerState.close() } },
                                         onClearCache = { settingsViewModel.clearImageCache() },
                                         onSaveApiKey = { settingsViewModel.updateApiKey(it) },
-                                        onSaveBearerToken = {
-                                            settingsViewModel.updateSearchApiKey(it)
-                                        },
                                         onUpdateDownloadPath = {
                                             settingsViewModel.updateDownloadPath(it)
                                         },

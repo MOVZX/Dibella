@@ -18,7 +18,6 @@ import org.movzx.dibella.R
 fun SettingsSidebar(
     cacheSize: String,
     apiKey: String,
-    searchApiKey: String,
     downloadPath: String?,
     favoritesPath: String?,
     debugEnabled: Boolean,
@@ -29,7 +28,6 @@ fun SettingsSidebar(
     onDismiss: () -> Unit,
     onClearCache: () -> Unit,
     onSaveApiKey: (String) -> Unit,
-    onSaveBearerToken: (String) -> Unit,
     onUpdateDownloadPath: (String?) -> Unit,
     onUpdateFavoritesPath: (String?) -> Unit,
     onPickDirectory: () -> Unit,
@@ -45,7 +43,6 @@ fun SettingsSidebar(
     onToggleAmoled: (Boolean) -> Unit = {},
 ) {
     var key by remember(apiKey) { mutableStateOf(apiKey) }
-    var bearerToken by remember(searchApiKey) { mutableStateOf(searchApiKey) }
     var path by remember(downloadPath) { mutableStateOf(downloadPath ?: "") }
     var favPath by remember(favoritesPath) { mutableStateOf(favoritesPath ?: "") }
     var showAutoplayDialog by remember { mutableStateOf(false) }
@@ -212,29 +209,6 @@ fun SettingsSidebar(
                 Text(stringResource(R.string.btn_save_api_key))
             }
 
-            OutlinedTextField(
-                value = bearerToken,
-                onValueChange = { bearerToken = it },
-                label = { Text(stringResource(R.string.label_civitai_bearer_token)) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-            )
-
-            Button(
-                onClick = { onSaveBearerToken(bearerToken) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                enabled = bearerToken.isNotBlank(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colorResource(R.color.success),
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            ) {
-                Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.btn_save_bearer_token))
-            }
         }
 
         SidebarSection(
