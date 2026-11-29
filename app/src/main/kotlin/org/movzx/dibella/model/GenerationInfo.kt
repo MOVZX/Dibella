@@ -1,6 +1,5 @@
 package org.movzx.dibella.model
 
-import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import org.movzx.dibella.model.CivitaiImage
 
@@ -16,15 +15,25 @@ data class ImageDetail(
 @JsonClass(generateAdapter = true)
 data class ImageMetaWrapper(val meta: GenerationMeta? = null)
 
-@JsonClass(generateAdapter = true)
+/**
+ * Reads Civitai generation metadata.
+ *
+ * The key set is free-form: `Size`, `Version`, `hashes`, `workflow` and dozens of extension keys
+ * appear per uploader. The generated adapter rejects an object whose keys are not declared, so
+ * one such post empties the whole feed page. `withGenerateAdapter = false` uses the reflective
+ * adapter, which skips unknown keys.
+ *
+ * Property names must match the JSON keys: the reflective adapter ignores @Json(name = ...).
+ */
+@JsonClass(generateAdapter = false)
 data class GenerationMeta(
-    @field:Json(name = "Model") val model: String? = null,
+    val Model: String? = null,
     val modelVersionId: Long? = null,
     val models: List<String>? = null,
     val prompt: String? = null,
     val negativePrompt: String? = null,
     val resources: List<GenerationResource>? = null,
-    @field:Json(name = "civitaiResources") val civitaiResources: List<CivitaiResource>? = null,
+    val civitaiResources: List<CivitaiResource>? = null,
     val steps: Int? = null,
     val sampler: String? = null,
     val cfgScale: Float? = null,
@@ -60,7 +69,7 @@ data class GenerationInfo(
         fun from(image: CivitaiImage): GenerationInfo {
             val meta = image.meta
             val modelNames = mutableListOf<String>()
-            meta?.model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
+            meta?.Model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
 
             meta?.models?.filter { it.isNotBlank() }?.let { modelNames.addAll(it) }
 

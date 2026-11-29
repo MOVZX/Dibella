@@ -27,7 +27,7 @@ class SearchResponseTest {
     @Test
     fun `parses the tRPC envelope used by semanticImageSearch`() {
         val response = adapter.fromJson(payload)!!
-        val json = response.data.json
+        val json = response.payload()
 
         assertEquals(2, json.items.size)
         assertEquals(1780072L, json.items[0].id)
@@ -76,8 +76,7 @@ class SearchResponseTest {
                 .fromJson(
                     """{"result":{"data":{"json":{"items":[],"nextCursor":null,"refused":false}}}}"""
                 )!!
-                .data
-                .json
+                .payload()
 
         assertTrue(json.items.isEmpty())
         assertNull(json.nextCursor)

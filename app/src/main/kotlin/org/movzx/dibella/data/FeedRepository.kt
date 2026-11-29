@@ -43,7 +43,7 @@ constructor(
             )
 
         val modelNames = mutableListOf<String>()
-        meta.model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
+        meta.Model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
 
         meta.models?.filter { it.isNotBlank() }?.let { modelNames.addAll(it) }
 
@@ -112,6 +112,7 @@ constructor(
                         type = type,
                         tags = tagIds,
                         baseModels = baseModel,
+                        withMeta = false,
                         cursor = currentCursor,
                     )
 
