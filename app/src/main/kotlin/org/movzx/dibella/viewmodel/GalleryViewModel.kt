@@ -23,6 +23,16 @@ constructor(
     private val _uiState = MutableStateFlow(GalleryUiState())
     val uiState: StateFlow<GalleryUiState> = _uiState.asStateFlow()
 
+    /** Permintaan persetujuan sistem untuk menghapus berkas milik aplikasi lain. */
+    private val _deleteConsent = MutableStateFlow<android.content.IntentSender?>(null)
+    val deleteConsent: StateFlow<android.content.IntentSender?> = _deleteConsent.asStateFlow()
+
+    fun onDeleteConsentResult(deleted: Boolean) {
+        _deleteConsent.value = null
+
+        if (deleted) refresh()
+    }
+
     init {
         viewModelScope.launch {
             val initialIndex = repository.feedScrollIndex("gallery").first()
@@ -122,8 +132,18 @@ constructor(
             for (id in idsToDelete) {
                 val image = imagesSnapshot.find { it.id == id }
 
-                if (image != null)
-                    if (galleryRepository.deleteLocalFile(image)) successCount++ else failCount++
+                if (image != null) {
+                    when (val outcome = galleryRepository.deleteLocalFile(image)) {
+                        is org.movzx.dibella.data.DeleteOutcome.Deleted -> successCount++
+                        is org.movzx.dibella.data.DeleteOutcome.NeedsConsent -> {
+                            _deleteConsent.value = outcome.sender
+
+                            successCount++
+                        }
+
+                        org.movzx.dibella.data.DeleteOutcome.Failed -> failCount++
+                    }
+                }
             }
 
             Logger.d("Dibella_IO", "Batch Delete: $successCount succeeded, $failCount failed")
@@ -137,7 +157,13 @@ constructor(
         viewModelScope.launch {
             Logger.d("Dibella_IO", "[${image.id}] UI requested file deletion")
 
-            if (galleryRepository.deleteLocalFile(image)) refresh()
+            when (val outcome = galleryRepository.deleteLocalFile(image)) {
+                is org.movzx.dibella.data.DeleteOutcome.Deleted -> refresh()
+                is org.movzx.dibella.data.DeleteOutcome.NeedsConsent ->
+                    _deleteConsent.value = outcome.sender
+
+                org.movzx.dibella.data.DeleteOutcome.Failed -> Unit
+            }
         }
     }
 

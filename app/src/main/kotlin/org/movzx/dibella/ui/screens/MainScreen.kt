@@ -217,6 +217,23 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
     UiMessageEffect(feedViewModel.uiMessage)
     UiMessageEffect(favoritesViewModel.uiMessage)
     UiMessageEffect(galleryViewModel.uiMessage)
+
+    val galleryDeleteConsent by galleryViewModel.deleteConsent.collectAsState()
+
+    val deleteConsentLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            galleryViewModel.onDeleteConsentResult(result.resultCode == android.app.Activity.RESULT_OK)
+        }
+
+    LaunchedEffect(galleryDeleteConsent) {
+        val sender = galleryDeleteConsent ?: return@LaunchedEffect
+
+        deleteConsentLauncher.launch(
+            androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+        )
+    }
     UiMessageEffect(searchViewModel.uiMessage)
 
     LaunchedEffect(currentRoute) {

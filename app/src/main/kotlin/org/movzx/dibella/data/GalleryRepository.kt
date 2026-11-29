@@ -1,7 +1,11 @@
 package org.movzx.dibella.data
 
+import android.app.RecoverableSecurityException
+import android.content.ContentUris
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.MediaStore
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.os.Environment
@@ -179,29 +183,89 @@ constructor(
         }
     }
 
-    suspend fun deleteLocalFile(image: CivitaiImage): Boolean =
+    /**
+     * Removes one downloaded file.
+     *
+     * A file that another app created, a restore from backup for example, belongs to that owner,
+     * so the file system refuses the delete. MediaStore is asked next, and it can return a consent
+     * intent that the caller must launch.
+     */
+    suspend fun deleteLocalFile(image: CivitaiImage): DeleteOutcome =
         withContext(Dispatchers.IO) {
             try {
                 val file = File(image.url)
-                val result = file.exists() && file.delete()
+
+                if (file.exists() && file.delete()) {
+                    Logger.d(
+                        "Dibella_IO",
+                        "[${image.id}] Delete local file: true (file system) | Path: ${image.url}",
+                    )
+
+                    MediaScannerConnection.scanFile(context, arrayOf(image.url), null, null)
+                    _downloadedIds.update { it - image.id }
+
+                    return@withContext DeleteOutcome.Deleted
+                }
+
+                val uri = mediaStoreUri(image.url)
+
+                if (uri == null) {
+                    Logger.e(
+                        "Dibella_IO",
+                        "[${image.id}] Delete local file: false, no MediaStore row for ${image.url}",
+                    )
+
+                    return@withContext DeleteOutcome.Failed
+                }
+
+                val removed = context.contentResolver.delete(uri, null, null)
 
                 Logger.d(
                     "Dibella_IO",
-                    "[${image.id}] Delete local file: $result | Path: ${image.url}",
+                    "[${image.id}] Delete local file: $removed rows (MediaStore) | Path: ${image.url}",
                 )
 
-                if (result) {
-                    MediaScannerConnection.scanFile(context, arrayOf(image.url), null, null)
-                    _downloadedIds.update { it - image.id }
-                }
+                if (removed > 0) _downloadedIds.update { it - image.id }
 
-                result
+                if (removed > 0) DeleteOutcome.Deleted else DeleteOutcome.Failed
+            } catch (e: RecoverableSecurityException) {
+                Logger.d(
+                    "Dibella_IO",
+                    "[${image.id}] Delete needs user consent: ${e.message}",
+                )
+
+                DeleteOutcome.NeedsConsent(e.userAction.actionIntent.intentSender)
             } catch (e: Exception) {
                 Logger.e("Dibella_IO", "[${image.id}] Delete Exception: ${e.message}")
 
-                false
+                DeleteOutcome.Failed
             }
         }
+
+    /** Baris MediaStore yang menyimpan path ini, gambar lebih dulu lalu video. */
+    private fun mediaStoreUri(path: String): Uri? {
+        val collections =
+            listOf(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+            )
+
+        for (collection in collections) {
+            context.contentResolver
+                .query(
+                    collection,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DATA} = ?",
+                    arrayOf(path),
+                    null,
+                )
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) return ContentUris.withAppendedId(collection, cursor.getLong(0))
+                }
+        }
+
+        return null
+    }
 
     suspend fun downloadImage(image: CivitaiImage, onProgress: (Float) -> Unit): Result<String> =
         withContext(Dispatchers.IO) {
@@ -358,4 +422,13 @@ constructor(
                 "Dibella",
             )
     }
+}
+
+/** Hasil penghapusan satu berkas lokal. */
+sealed interface DeleteOutcome {
+    data object Deleted : DeleteOutcome
+
+    data class NeedsConsent(val sender: android.content.IntentSender) : DeleteOutcome
+
+    data object Failed : DeleteOutcome
 }
