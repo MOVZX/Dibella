@@ -73,9 +73,12 @@ object AppModule {
     @Provides
     @Singleton
     @Named("search")
-    fun provideSearchRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit {
+    fun provideSearchRetrofit(
+        okHttpClient: OkHttpClient,
+        moshi: Moshi,
+    ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("https://search-new.civitai.com/")
+            .baseUrl("https://civitai.red/api/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

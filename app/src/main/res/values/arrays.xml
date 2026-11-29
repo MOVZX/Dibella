@@ -44,10 +44,6 @@
     <string-array name="search_sort_options">
         <item>Relevancy</item>
         <item>Newest</item>
-        <item>Most Reactions</item>
-        <item>Most Comments</item>
-        <item>Most Collected</item>
-        <item>Most Buzz</item>
     </string-array>
 
     <!-- Periods -->

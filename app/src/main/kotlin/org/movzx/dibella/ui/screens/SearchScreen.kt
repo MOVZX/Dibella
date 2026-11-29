@@ -82,6 +82,12 @@ fun SearchScreen(
 
     LaunchedEffect(selectedImageIndex) { if (selectedImageIndex != null) focusManager.clearFocus() }
 
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     if (showJumpDialog) {
         JumpDialog(
             currentCursor = uiState.currentOffset.toString(),

@@ -173,18 +173,16 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val bearerToken = preferencesRepository.searchApiKey.first()
                     val type = _uiState.value.type
                     val sort = _uiState.value.sort
 
-                    val (results, totalHits) =
+                    val (results, nextCursor) =
                         searchRepository.search(
                             query = _uiState.value.query,
                             type = type,
                             sort = sort,
                             limit = pageSize,
-                            offset = currentSearchOffset,
-                            bearerToken = bearerToken,
+                            cursor = currentSearchOffset.takeIf { it > 0 },
                         )
 
                     currentPageStartOffset = currentSearchOffset
@@ -201,11 +199,13 @@ constructor(
                         if (relativeScrollIndex != absoluteScrollIndex) 0
                         else _uiState.value.scrollOffset
 
+                    currentOffset = currentSearchOffset + results.size
+
                     _uiState.update {
                         it.copy(
                             results = results,
-                            totalHits = totalHits,
-                            hasMore = results.size == pageSize && currentOffset < totalHits,
+                            totalHits = Int.MAX_VALUE,
+                            hasMore = nextCursor != null,
                             isLoading = false,
                             currentOffset = currentOffset,
                             scrollIndex = relativeScrollIndex,
@@ -214,6 +214,8 @@ constructor(
                         )
                     }
 
+                    preferencesRepository.updateSearchOffset(currentOffset)
+
                     return@launch
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
@@ -221,7 +223,6 @@ constructor(
                     attempt++
 
                     if (attempt < 3) {
-                        currentSearchOffset++
                         kotlinx.coroutines.delay(2000L * attempt)
                     } else {
                         _uiState.update {
@@ -286,18 +287,16 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val bearerToken = preferencesRepository.searchApiKey.first()
                     val type = _uiState.value.type
                     val sort = _uiState.value.sort
 
-                    val (results, totalHits) =
+                    val (results, nextCursor) =
                         searchRepository.search(
                             query = query,
                             type = type,
                             sort = sort,
                             limit = pageSize,
-                            offset = currentSearchOffset,
-                            bearerToken = bearerToken,
+                            cursor = currentSearchOffset.takeIf { it > 0 },
                         )
 
                     if (_uiState.value.query.isBlank() || _uiState.value.query != query)
@@ -316,8 +315,8 @@ constructor(
                     _uiState.update {
                         it.copy(
                             results = newResults,
-                            totalHits = totalHits,
-                            hasMore = results.size == pageSize && currentOffset < totalHits,
+                            totalHits = Int.MAX_VALUE,
+                            hasMore = nextCursor != null,
                             isLoading = false,
                             currentOffset = currentOffset,
                             currentPageStartOffset = currentPageStartOffset,
@@ -330,7 +329,6 @@ constructor(
                     attempt++
 
                     if (attempt < 3) {
-                        currentSearchOffset++
                         kotlinx.coroutines.delay(2000L * attempt)
                     } else {
                         _uiState.update {
@@ -424,7 +422,7 @@ constructor(
     }
 
     fun jumpToOffset(targetOffset: Int) {
-        if (targetOffset < 0 || targetOffset >= _uiState.value.totalHits) return
+        if (targetOffset < 0) return
 
         isJumping = true
         currentOffset = targetOffset
@@ -449,18 +447,16 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val bearerToken = preferencesRepository.searchApiKey.first()
                     val type = _uiState.value.type
                     val sort = _uiState.value.sort
 
-                    val (results, totalHits) =
+                    val (results, nextCursor) =
                         searchRepository.search(
                             query = _uiState.value.query,
                             type = type,
                             sort = sort,
                             limit = pageSize,
-                            offset = currentSearchOffset,
-                            bearerToken = bearerToken,
+                            cursor = currentSearchOffset.takeIf { it > 0 },
                         )
 
                     currentPageStartOffset = currentSearchOffset
@@ -469,8 +465,8 @@ constructor(
                     _uiState.update {
                         it.copy(
                             results = results,
-                            totalHits = totalHits,
-                            hasMore = results.size == pageSize && currentOffset < totalHits,
+                            totalHits = Int.MAX_VALUE,
+                            hasMore = nextCursor != null,
                             isLoading = false,
                             currentOffset = currentOffset,
                             currentPageStartOffset = currentPageStartOffset,
@@ -484,7 +480,6 @@ constructor(
                     attempt++
 
                     if (attempt < 3) {
-                        currentSearchOffset++
                         kotlinx.coroutines.delay(2000L * attempt)
                     } else {
                         _uiState.update {

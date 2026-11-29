@@ -15,30 +15,26 @@ data class CivitaiSearchResult(
 )
 
 @JsonClass(generateAdapter = true)
-data class SearchQuery(
-    val q: String,
-    val indexUid: String = "images_v6",
-    val facets: List<String> = listOf("type", "user.username"),
-    val attributesToHighlight: List<String> = emptyList(),
-    val highlightPreTag: String = "__ais-highlight__",
-    val highlightPostTag: String = "__/ais-highlight__",
-    val limit: Int = 20,
-    val offset: Int = 0,
-    val filter: List<String>? = null,
-    val sort: List<String>? = null,
+data class SearchPayloadData(
+    val items: List<CivitaiSearchResult> = emptyList(),
+    val nextCursor: Int? = null,
+    val correctedQuery: String? = null,
+    val refused: Boolean? = null,
 )
-
-@JsonClass(generateAdapter = true) data class SearchRequest(val queries: List<SearchQuery>)
 
 @JsonClass(generateAdapter = true)
-data class SearchResponseItem(
-    val indexUid: String?,
-    val hits: List<CivitaiSearchResult>?,
-    val query: String?,
-    val processingTimeMs: Int?,
-    val limit: Int?,
-    val offset: Int?,
-    val estimatedTotalHits: Int?,
-)
+data class SearchPayload(val json: SearchPayloadData)
 
-@JsonClass(generateAdapter = true) data class SearchResponse(val results: List<SearchResponseItem>)
+private val EMPTY = SearchPayload(SearchPayloadData())
+
+@JsonClass(generateAdapter = true)
+data class SearchResponse(
+    val result: SearchEnvelope? = null,
+    val data: SearchPayload? = null,
+) {
+    /** Accepts both `{"data":{...}}` and the `{"result":{"data":{...}}}` envelope. */
+    fun payload(): SearchPayloadData = (result?.data ?: data ?: EMPTY).json
+}
+
+@JsonClass(generateAdapter = true)
+data class SearchEnvelope(val data: SearchPayload?)

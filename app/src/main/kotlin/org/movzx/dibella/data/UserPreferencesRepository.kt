@@ -92,8 +92,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     val searchApiKey: Flow<String> =
         context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.SEARCH_API_KEY]
-                ?: "8c46eb2508e21db1e9828a97968d91ab1ca1caa5f70a00e88a2ba1e286603b61"
+            preferences[PreferencesKeys.SEARCH_API_KEY] ?: ""
         }
 
     val searchQuery: Flow<String> =
