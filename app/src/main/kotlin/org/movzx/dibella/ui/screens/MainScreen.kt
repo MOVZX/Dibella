@@ -613,11 +613,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                         else -> galleryViewModel
                                     }
 
-                                val inlineGenerationInfo =
-                                    fullScreenImages.getOrNull(targetIndex)?.let {
-                                        GenerationInfo.from(it)
-                                    }
-
                                 val currentDownloadProgresses =
                                     when (fullScreenViewMode) {
                                         "feed" -> feedUiState.downloadProgresses
@@ -639,12 +634,9 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                     alwaysEnableHD = settingsState.alwaysEnableHD,
                                     alwaysMuteVideo = settingsState.alwaysMuteVideo,
                                     autoplayEnabled = settingsState.feedVideoAutoplay,
-                                    generationInfo = inlineGenerationInfo ?: generationInfo,
-                                    isInfoLoading = inlineGenerationInfo == null && isInfoLoading,
-                                    onRequestInfo = { image ->
-                                        if (inlineGenerationInfo == null)
-                                            imageInfoViewModel.load(image)
-                                    },
+                                    generationInfo = generationInfo,
+                                    isInfoLoading = isInfoLoading,
+                                    onRequestInfo = { image -> imageInfoViewModel.load(image) },
                                     onGetFavoriteFlow = { favoritesViewModel.getFavoriteFlow(it) },
                                     onEnsureFavoriteResources = { img, force, onProgress ->
                                         activeViewModel.ensureFavoriteResources(

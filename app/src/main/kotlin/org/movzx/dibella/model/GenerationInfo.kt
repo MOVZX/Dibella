@@ -66,7 +66,8 @@ data class GenerationInfo(
     val error: String? = null,
 ) {
     companion object {
-        fun from(image: CivitaiImage): GenerationInfo {
+        /** Null when the item carries no generation data, so the caller fetches it online. */
+        fun from(image: CivitaiImage): GenerationInfo? {
             val meta = image.meta
             val modelNames = mutableListOf<String>()
             meta?.Model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
@@ -79,10 +80,12 @@ data class GenerationInfo(
                 modelNames.add(name)
             }
 
-            return GenerationInfo(
-                model = modelNames.distinct().joinToString(", ").ifBlank { image.baseModel },
-                prompt = meta?.prompt?.takeIf { it.isNotBlank() },
-            )
+            val model = modelNames.distinct().joinToString(", ").ifBlank { image.baseModel.orEmpty() }
+            val prompt = meta?.prompt?.takeIf { it.isNotBlank() }
+
+            if (model.isBlank() && prompt == null) return null
+
+            return GenerationInfo(model = model, prompt = prompt)
         }
     }
 }

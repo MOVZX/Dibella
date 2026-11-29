@@ -22,7 +22,10 @@ constructor(
         val apiKey =
             preferencesRepository.apiKey.first()
         val authorization = "Bearer $apiKey"
-        val nsfw = preferencesRepository.nsfw.first()
+
+        // Param nsfw pada endpoint ini adalah ambang level, bukan sakelar. Level X saja yang
+        // mengembalikan item Soft, Mature dan X, jadi metadata diminta dengan level paling longgar.
+        val nsfw = "X"
 
         val detail =
             try {
@@ -36,11 +39,10 @@ constructor(
 
         if (detail == null) return GenerationInfo(error = "Image not found")
 
-        val meta = detail.meta?.meta
-            ?: return GenerationInfo(
-                model = detail.baseModel,
-                error = "No meta block for this image",
-            )
+        // Sebagian item tidak punya blok generasi di Civitai (terutama video), tapi modelnya sering tetap ada.
+        val meta =
+            detail.meta?.meta
+                ?: return GenerationInfo(model = detail.baseModel)
 
         val modelNames = mutableListOf<String>()
         meta.Model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
