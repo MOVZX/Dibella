@@ -53,6 +53,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SEARCH_QUERY = stringPreferencesKey("search_query")
         val SEARCH_TYPE = stringPreferencesKey("search_type")
         val SEARCH_SORT = stringPreferencesKey("search_sort")
+        val SEARCH_BASE_MODEL = stringPreferencesKey("search_base_model")
         val SEARCH_SCROLL_INDEX = intPreferencesKey("search_scroll_index")
         val SEARCH_SCROLL_OFFSET = intPreferencesKey("search_scroll_offset")
         val SEARCH_HISTORY_COUNT = intPreferencesKey("search_history_count")
@@ -98,6 +99,9 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.SEARCH_TYPE] ?: "image"
         }
+
+    val searchBaseModel: Flow<String?> =
+        context.dataStore.data.map { preferences -> preferences[PreferencesKeys.SEARCH_BASE_MODEL] }
 
     val searchSort: Flow<String> =
         context.dataStore.data.map { preferences ->
@@ -499,12 +503,22 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun updateSearchFilters(type: String, sort: String) {
-        Logger.d("Dibella_Prefs", "updateSearchFilters: type=$type sort=$sort")
+    suspend fun updateSearchFilters(
+        type: String,
+        sort: String,
+        baseModel: String?,
+    ) {
+        Logger.d(
+            "Dibella_Prefs",
+            "updateSearchFilters: type=$type sort=$sort baseModel=$baseModel",
+        )
 
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SEARCH_TYPE] = type
             preferences[PreferencesKeys.SEARCH_SORT] = sort
+
+            if (baseModel.isNullOrBlank()) preferences.remove(PreferencesKeys.SEARCH_BASE_MODEL)
+            else preferences[PreferencesKeys.SEARCH_BASE_MODEL] = baseModel
         }
     }
 
@@ -563,6 +577,7 @@ class UserPreferencesRepository(private val context: Context) {
             preferences.remove(PreferencesKeys.SEARCH_OFFSET)
             preferences[PreferencesKeys.SEARCH_TYPE] = "image"
             preferences[PreferencesKeys.SEARCH_SORT] = "Relevancy"
+            preferences.remove(PreferencesKeys.SEARCH_BASE_MODEL)
         }
     }
 }

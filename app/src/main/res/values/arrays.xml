@@ -19,6 +19,7 @@
         <item>Krea 2 Turbo</item>
         <item>MiniMax H3 Image</item>
         <item>MOSS Image</item>
+        <item>Qwen 2.1</item>
     </string-array>
 
     <string-array name="video_base_models">

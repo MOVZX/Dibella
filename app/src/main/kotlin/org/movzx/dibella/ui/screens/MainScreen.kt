@@ -371,15 +371,17 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                     SearchFilterSidebar(
                                         type = searchUiState.type,
                                         sort = searchUiState.sort,
+                                        baseModel = searchUiState.baseModel,
                                         amoledMode = settingsState.amoledMode,
                                         onDismiss = { scope.launch { rightDrawerState.close() } },
-                                        onFilterChange = { type, sort ->
-                                            searchViewModel.updateSearchFilters(type, sort)
+                                        onFilterChange = { type, sort, baseModel ->
+                                            searchViewModel.updateSearchFilters(type, sort, baseModel)
                                         },
                                         onResetFilters = {
                                             searchViewModel.updateSearchFilters(
                                                 "image",
                                                 "Relevancy",
+                                                null,
                                             )
                                         },
                                     )

@@ -18,15 +18,27 @@ import org.movzx.dibella.R
 fun SearchFilterSidebar(
     type: String,
     sort: String,
+    baseModel: String?,
     onDismiss: () -> Unit,
-    onFilterChange: (String, String) -> Unit,
+    onFilterChange: (String, String, String?) -> Unit,
     onResetFilters: () -> Unit,
     amoledMode: Boolean = false,
 ) {
     val contentTypes = stringArrayResource(R.array.search_content_types)
     val sortOptions = stringArrayResource(R.array.search_sort_options)
+    val imageBaseModels = stringArrayResource(R.array.image_base_models)
+    val videoBaseModels = stringArrayResource(R.array.video_base_models)
     var currentType by remember(type) { mutableStateOf(type) }
     var currentSort by remember(sort) { mutableStateOf(sort) }
+    var currentBaseModel by remember(baseModel) { mutableStateOf(baseModel) }
+
+    val baseModelOptions = if (currentType == "video") videoBaseModels else imageBaseModels
+
+    val selectedBaseModels =
+        remember(currentBaseModel) {
+            currentBaseModel?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?: emptyList()
+        }
     var showApplyConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
 
@@ -35,7 +47,7 @@ fun SearchFilterSidebar(
             title = stringResource(R.string.dialog_apply_filters_title),
             message = stringResource(R.string.dialog_apply_filters_msg),
             onConfirm = {
-                onFilterChange(currentType, currentSort)
+                onFilterChange(currentType, currentSort, currentBaseModel)
                 onDismiss()
                 showApplyConfirm = false
             },
@@ -48,6 +60,7 @@ fun SearchFilterSidebar(
             title = stringResource(R.string.dialog_reset_filters_title),
             message = stringResource(R.string.dialog_reset_filters_msg),
             onConfirm = {
+                currentBaseModel = null
                 onResetFilters()
                 onDismiss()
                 showResetConfirm = false
@@ -114,6 +127,46 @@ fun SearchFilterSidebar(
                                 }
                             )
                         },
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorResource(R.color.primary),
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                    )
+                }
+            }
+        }
+
+        SidebarSection(
+            title = stringResource(R.string.base_model),
+            icon = Icons.Default.AutoAwesome,
+        ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selectedBaseModels.isEmpty(),
+                    onClick = { currentBaseModel = null },
+                    label = { Text(stringResource(R.string.opt_any_model)) },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colorResource(R.color.primary),
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                )
+
+                baseModelOptions.forEach { option ->
+                    val isSelected = selectedBaseModels.contains(option)
+
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            val newList =
+                                if (isSelected) selectedBaseModels - option
+                                else selectedBaseModels + option
+
+                            currentBaseModel =
+                                if (newList.isEmpty()) null else newList.joinToString(",")
+                        },
+                        label = { Text(option) },
                         colors =
                             FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colorResource(R.color.primary),

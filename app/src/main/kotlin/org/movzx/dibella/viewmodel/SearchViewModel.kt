@@ -31,10 +31,16 @@ import org.movzx.dibella.model.Bookmark
 class SearchViewModel
 @Inject
 constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val searchRepository: SearchRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val bookmarkRepository: BookmarkRepository,
 ) : ViewModel() {
+    private companion object {
+        /** Batas penelusuran cursor video, agar lompat index tidak mengirim request tanpa henti. */
+        const val MAX_VIDEO_SCAN = 2000
+    }
+
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
     private val _uiMessage = MutableSharedFlow<Int>()
@@ -48,6 +54,79 @@ constructor(
     private var currentPageStartOffset = 0
     private var pageSize = 200
     private var isJumping = false
+    private var videoCursor: String? = null
+
+    /**
+     * Satu halaman hasil.
+     *
+     * Gambar memakai pencarian semantik dengan cursor integer. Video memakai endpoint images v1
+     * dengan cursor opaque, jadi halaman ke-N dicapai dengan menelusuri cursor dari awal.
+     */
+    private suspend fun runSearch(
+        query: String,
+        cursor: String?,
+    ): Pair<List<org.movzx.dibella.model.CivitaiSearchResult>, String?> {
+        val type = _uiState.value.type
+        val sort = _uiState.value.sort
+
+        if (type != "video") {
+            val (hits, next) =
+                searchRepository.search(
+                    query = query,
+                    type = type,
+                    sort = sort,
+                    baseModels = baseModelOf(_uiState.value.baseModel),
+                    limit = pageSize,
+                    cursor = cursor?.toIntOrNull()?.takeIf { it > 0 },
+                )
+
+            return hits to next?.toString()
+        }
+
+        // Pencarian gambar tidak menyaring NSFW sama sekali, jadi video memakai level paling
+        // longgar agar kedua tab menampilkan konten yang setara.
+        val nsfw = "X"
+        val tagIds =
+            org.movzx.dibella.util.SearchTagQuery.tagIdsFor(
+                query,
+                appContext.resources.getStringArray(org.movzx.dibella.R.array.tag_names).toList() +
+                    appContext.resources.getStringArray(org.movzx.dibella.R.array.nsfw_tag_names).toList(),
+                (appContext.resources.getIntArray(org.movzx.dibella.R.array.tag_ids).toList() +
+                    appContext.resources.getIntArray(org.movzx.dibella.R.array.nsfw_tag_ids).toList()),
+            )
+
+        var videoPageCursor: String? = cursor
+        var results = emptyList<org.movzx.dibella.model.CivitaiSearchResult>()
+
+        while (true) {
+            val (page, next) =
+                searchRepository.searchVideos(
+                    tagIds = tagIds,
+                    sort = sort,
+                    nsfw = nsfw,
+                    baseModels = baseModelOf(_uiState.value.baseModel),
+                    limit = pageSize,
+                    cursor = videoPageCursor,
+                )
+
+            results += page
+
+            if (next == null || results.size >= pageSize || results.size >= MAX_VIDEO_SCAN) {
+                return results to next
+            }
+
+            videoPageCursor = next
+        }
+    }
+
+    /** Cursor halaman berikutnya: indeks integer untuk gambar, cursor opaque untuk video. */
+    private fun pageCursorFor(offset: Int): String? =
+        if (_uiState.value.type == "video") videoCursor
+        else offset.toString().takeIf { offset > 0 }
+
+    /** Satu pilihan model dari sidebar menjadi array `baseModels` yang diminta endpoint. */
+    private fun baseModelOf(baseModel: String?): List<String> =
+        baseModel?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 
     init {
         viewModelScope.launch {
@@ -67,24 +146,29 @@ constructor(
                 val sort: String,
                 val gridColumns: Int,
                 val pageLimit: Int,
+                val baseModel: String?,
             )
 
             val queryFlow = preferencesRepository.searchQuery
             val typeFlow = preferencesRepository.searchType
             val sortFlow = preferencesRepository.searchSort
+            val baseModelFlow = preferencesRepository.searchBaseModel
             val gridColumnsFlow = preferencesRepository.gridColumns
             val pageLimitFlow = preferencesRepository.pageLimit
 
             queryFlow
-                .combine(typeFlow) { q, t -> SearchState(q, t, "", 0, 0) }
+                .combine(typeFlow) { q, t -> SearchState(q, t, "", 0, 0, null) }
                 .combine(sortFlow) { qt, s ->
-                    SearchState(qt.query, qt.type, s, qt.gridColumns, qt.pageLimit)
+                    SearchState(qt.query, qt.type, s, qt.gridColumns, qt.pageLimit, qt.baseModel)
                 }
                 .combine(gridColumnsFlow) { qts, g ->
-                    SearchState(qts.query, qts.type, qts.sort, g, qts.pageLimit)
+                    SearchState(qts.query, qts.type, qts.sort, g, qts.pageLimit, qts.baseModel)
                 }
                 .combine(pageLimitFlow) { qtsG, p ->
-                    SearchState(qtsG.query, qtsG.type, qtsG.sort, qtsG.gridColumns, p)
+                    SearchState(qtsG.query, qtsG.type, qtsG.sort, qtsG.gridColumns, p, qtsG.baseModel)
+                }
+                .combine(baseModelFlow) { st, bm ->
+                    SearchState(st.query, st.type, st.sort, st.gridColumns, st.pageLimit, bm)
                 }
                 .collect { state ->
                     if (state.query.isBlank()) return@collect
@@ -96,12 +180,14 @@ constructor(
                     val queryChanged = state.query != prevQuery
                     val typeChanged = state.type != _uiState.value.type
                     val sortChanged = state.sort != _uiState.value.sort
+                    val baseModelChanged = state.baseModel != _uiState.value.baseModel
 
                     _uiState.update {
                         it.copy(
                             query = state.query,
                             type = state.type,
                             sort = state.sort,
+                            baseModel = state.baseModel,
                             gridColumns = state.gridColumns,
                             isLoading = false,
                         )
@@ -109,9 +195,10 @@ constructor(
 
                     pageSize = state.pageLimit
 
-                    if (!isJumping && (queryChanged || typeChanged || sortChanged)) {
+                    if (!isJumping && (queryChanged || typeChanged || sortChanged || baseModelChanged)) {
                         currentOffset = 0
                         currentPageStartOffset = 0
+                        videoCursor = null
 
                         search(state.query, forceNew = true)
                     }
@@ -173,17 +260,9 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val type = _uiState.value.type
-                    val sort = _uiState.value.sort
-
                     val (results, nextCursor) =
-                        searchRepository.search(
-                            query = _uiState.value.query,
-                            type = type,
-                            sort = sort,
-                            limit = pageSize,
-                            cursor = currentSearchOffset.takeIf { it > 0 },
-                        )
+                        runSearch(query, pageCursorFor(currentSearchOffset))
+                    if (_uiState.value.type == "video") videoCursor = nextCursor
 
                     currentPageStartOffset = currentSearchOffset
 
@@ -260,6 +339,7 @@ constructor(
 
         if (forceNew) {
             currentOffset = startOffset ?: 0
+            videoCursor = null
 
             _uiState.update { it.copy(results = emptyList(), hasMore = false) }
         }
@@ -287,17 +367,9 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val type = _uiState.value.type
-                    val sort = _uiState.value.sort
-
                     val (results, nextCursor) =
-                        searchRepository.search(
-                            query = query,
-                            type = type,
-                            sort = sort,
-                            limit = pageSize,
-                            cursor = currentSearchOffset.takeIf { it > 0 },
-                        )
+                        runSearch(query, pageCursorFor(currentSearchOffset))
+                    if (_uiState.value.type == "video") videoCursor = nextCursor
 
                     if (_uiState.value.query.isBlank() || _uiState.value.query != query)
                         return@launch
@@ -352,10 +424,14 @@ constructor(
         viewModelScope.launch { preferencesRepository.updateSearchScrollPosition(index, offset) }
     }
 
-    fun updateSearchFilters(type: String, sort: String) {
-        _uiState.update { it.copy(type = type, sort = sort) }
+    fun updateSearchFilters(
+        type: String,
+        sort: String,
+        baseModel: String? = null,
+    ) {
+        _uiState.update { it.copy(type = type, sort = sort, baseModel = baseModel) }
 
-        viewModelScope.launch { preferencesRepository.updateSearchFilters(type, sort) }
+        viewModelScope.launch { preferencesRepository.updateSearchFilters(type, sort, baseModel) }
 
         if (_uiState.value.query.isNotBlank()) {
             currentOffset = 0
@@ -414,7 +490,7 @@ constructor(
             val q = bookmark.query ?: return@launch
 
             preferencesRepository.updateSearchQuery(q)
-            preferencesRepository.updateSearchFilters(bookmark.type, bookmark.sort)
+            preferencesRepository.updateSearchFilters(bookmark.type, bookmark.sort, null)
             _uiState.update { it.copy(query = q, type = bookmark.type, sort = bookmark.sort) }
             search(q, forceNew = true, startOffset = bookmark.offset ?: 0)
             sendMessage(R.string.msg_bookmark_loaded)
@@ -424,8 +500,11 @@ constructor(
     fun jumpToOffset(targetOffset: Int) {
         if (targetOffset < 0) return
 
+        val query = _uiState.value.query
+
         isJumping = true
         currentOffset = targetOffset
+        videoCursor = null
 
         viewModelScope.launch { preferencesRepository.updateSearchOffset(targetOffset) }
 
@@ -447,17 +526,9 @@ constructor(
 
             while (attempt < 3) {
                 try {
-                    val type = _uiState.value.type
-                    val sort = _uiState.value.sort
-
                     val (results, nextCursor) =
-                        searchRepository.search(
-                            query = _uiState.value.query,
-                            type = type,
-                            sort = sort,
-                            limit = pageSize,
-                            cursor = currentSearchOffset.takeIf { it > 0 },
-                        )
+                        runSearch(query, pageCursorFor(currentSearchOffset))
+                    if (_uiState.value.type == "video") videoCursor = nextCursor
 
                     currentPageStartOffset = currentSearchOffset
                     currentOffset = currentSearchOffset + results.size

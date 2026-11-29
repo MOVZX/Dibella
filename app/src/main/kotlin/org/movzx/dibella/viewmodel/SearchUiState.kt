@@ -10,6 +10,7 @@ data class SearchUiState(
     val totalHits: Int = 0,
     val type: String = "image",
     val sort: String = "Relevancy",
+    val baseModel: String? = null,
     val gridColumns: Int = 3,
     val error: String? = null,
     val isRestored: Boolean = false,
