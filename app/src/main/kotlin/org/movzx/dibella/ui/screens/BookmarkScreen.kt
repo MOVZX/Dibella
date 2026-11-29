@@ -480,7 +480,7 @@ private fun buildMetadataString(bookmark: Bookmark): String {
         parts.add("Offset: ${bookmark.offset ?: 0}")
     } else {
         parts.add("Period: ${bookmark.period}")
-        parts.add("Cursor: ${bookmark.cursor}")
+        parts.add("Index: ${bookmark.offset ?: 0}")
     }
 
     return parts.joinToString(" | ")

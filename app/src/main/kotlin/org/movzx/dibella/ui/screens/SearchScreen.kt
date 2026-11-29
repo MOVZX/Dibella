@@ -90,10 +90,10 @@ fun SearchScreen(
 
     if (showJumpDialog) {
         JumpDialog(
-            currentCursor = uiState.currentOffset.toString(),
-            onApply = { targetOffset ->
+            currentIndex = uiState.currentOffset.toLong(),
+            onApply = { targetIndex ->
                 showJumpDialog = false
-                viewModel.jumpToOffset(targetOffset.toIntOrNull() ?: 0)
+                viewModel.jumpToOffset(targetIndex.toInt())
             },
             onDismiss = { showJumpDialog = false },
         )

@@ -82,10 +82,10 @@ fun FeedScreen(
 
     if (showJumpDialog) {
         JumpDialog(
-            currentCursor = uiState.nextCursor,
-            onApply = { targetCursor ->
+            currentIndex = uiState.images.size.toLong(),
+            onApply = { targetIndex ->
                 showJumpDialog = false
-                viewModel.jumpToCursor(targetCursor)
+                viewModel.jumpToIndex(targetIndex)
             },
             onDismiss = { showJumpDialog = false },
         )

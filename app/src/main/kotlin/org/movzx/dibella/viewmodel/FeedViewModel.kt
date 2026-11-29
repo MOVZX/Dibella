@@ -2,6 +2,7 @@ package org.movzx.dibella.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.TreeMap
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -28,6 +29,7 @@ constructor(
     private val bookmarkRepository: BookmarkRepository,
 ) : BaseViewModel(repository, favoritesRepository, galleryRepository) {
     private val _uiState = MutableStateFlow(FeedUiState())
+
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
     private var imageFeed = emptyList<CivitaiImage>()
     private var videoFeed = emptyList<CivitaiImage>()
@@ -35,6 +37,9 @@ constructor(
     private var videoCursor: String? = null
     private var currentImageCursor: String? = null
     private var currentVideoCursor: String? = null
+
+    /** Cursor per batas daftar, per tipe: key = jumlah item yang sudah tampil. */
+    private val pageBoundaries = mutableMapOf<String, TreeMap<Long, String>>()
     private var loadingJob: Job? = null
     private var isFirstSettingsLoad = true
     private var isJumping = false
@@ -178,6 +183,8 @@ constructor(
 
         val currentType = _uiState.value.type
 
+        pageBoundaries.remove(currentType)
+
         if (currentType == "video") {
             videoFeed = emptyList()
             videoCursor = null
@@ -202,6 +209,48 @@ constructor(
 
             loadImages(isNew = false)
         }
+    }
+
+    /**
+     * Lompat ke posisi integer, sama seperti sebelum Civitai memakai cursor opaque.
+     *
+     * Posisi hanya berlaku pada daftar yang sudah dimuat. Posisi yang diminta dipetakan ke batas
+     * halaman terdekat di bawahnya, karena hanya di situlah app punya cursor untuk posisi itu.
+     */
+    fun jumpToIndex(index: Long) {
+        require(index >= 0) { "Index must not be negative" }
+
+        val type = _uiState.value.type
+        val entry = pageBoundaries[type]?.floorEntry(index)
+
+        if (entry != null) {
+            Logger.d("Dibella_Cache", "Jump to index $index -> boundary ${entry.key}, cursor ${entry.value}")
+
+            jumpToCursor(entry.value)
+
+            return
+        }
+
+        Logger.d("Dibella_Cache", "Jump to index $index -> raw offset cursor")
+
+        jumpToCursor(index.toString())
+    }
+
+    private fun recordPageBoundary(
+        type: String,
+        isNew: Boolean,
+        sizeBefore: Int,
+        startOrderIndex: Int,
+        cursorUsed: String?,
+    ) {
+        if (cursorUsed == null) return
+
+        val boundaries = pageBoundaries.getOrPut(type) { TreeMap() }
+
+        if (isNew) boundaries.clear()
+
+        boundaries[startOrderIndex.toLong()] = cursorUsed
+        boundaries[sizeBefore.toLong()] = cursorUsed
     }
 
     fun jumpToCursor(cursor: String?) {
@@ -265,6 +314,8 @@ constructor(
                     currentImageCursor = targetCursor
                     imageCursor = nextCursor
                 }
+
+                recordPageBoundary(targetType, isNew, currentList.size, startOrderIndex, targetCursor)
 
                 if (_uiState.value.type == targetType)
                     _uiState.update {
@@ -344,6 +395,7 @@ constructor(
                     nsfw = currentState.nsfw,
                     cursor = cursor,
                     tags = currentState.tagIds,
+                    offset = currentState.images.size,
                 )
             )
             sendMessage(R.string.msg_bookmark_saved)

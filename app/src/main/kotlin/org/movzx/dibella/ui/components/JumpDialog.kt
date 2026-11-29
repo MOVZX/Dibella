@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import org.movzx.dibella.R
 
 @Composable
-fun JumpDialog(currentCursor: String?, onApply: (String) -> Unit, onDismiss: () -> Unit) {
+fun JumpDialog(currentIndex: Long, onApply: (Long) -> Unit, onDismiss: () -> Unit) {
     val view = LocalView.current
     var targetCursor by remember { mutableStateOf("") }
     val scale by
@@ -32,15 +32,15 @@ fun JumpDialog(currentCursor: String?, onApply: (String) -> Unit, onDismiss: () 
     ModernDialog(
         title = stringResource(R.string.dialog_jump_title),
         icon = Icons.Default.ArrowForward,
-        message = String.format(stringResource(R.string.dialog_jump_msg), currentCursor ?: "N/A"),
+        message = String.format(stringResource(R.string.dialog_jump_msg), currentIndex),
         onConfirm = {
             view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
 
-            if (targetCursor.isNotBlank()) onApply(targetCursor)
+            targetCursor.toLongOrNull()?.let(onApply)
         },
         confirmText = stringResource(R.string.btn_apply),
         confirmIcon = Icons.Default.Check,
-        confirmEnabled = targetCursor.isNotBlank(),
+        confirmEnabled = targetCursor.toLongOrNull() != null,
         onDismiss = {
             view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
             onDismiss()

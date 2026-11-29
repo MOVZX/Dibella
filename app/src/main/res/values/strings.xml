@@ -109,7 +109,7 @@
     <string name="dialog_autoplay_title">Enable Video Autoplay?</string>
     <string name="dialog_autoplay_msg">Autoplaying videos in the feed can consume a significant amount of battery and data. Are you sure you want to enable this feature?</string>
     <string name="dialog_jump_title">Jump to Index</string>
-    <string name="dialog_jump_msg">Current Index: %s</string>
+    <string name="dialog_jump_msg">Current Index: %1$d</string>
     <string name="placeholder_target_cursor">Target Index</string>
     <string name="dialog_bookmark_title">Add Bookmark</string>
     <string name="placeholder_bookmark_title">Bookmark Title</string>
