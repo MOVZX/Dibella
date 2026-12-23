@@ -20,7 +20,19 @@ constructor(
     repository: UserPreferencesRepository,
     favoritesRepository: FavoritesRepository,
     galleryRepository: GalleryRepository,
+    private val feedRepository: org.movzx.dibella.data.FeedRepository,
 ) : BaseViewModel(repository, favoritesRepository, galleryRepository) {
+    private var metadataFillStarted = false
+
+    override fun setActiveRoute(route: String?) {
+        super.setActiveRoute(route)
+
+        if (route == "favorites" && !metadataFillStarted) {
+            metadataFillStarted = true
+
+            viewModelScope.launch { feedRepository.fillFavoriteMetadata() }
+        }
+    }
     private val _uiState = MutableStateFlow(FavoritesUiState())
 
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()

@@ -208,6 +208,14 @@
     <string name="info_sheet_title">Generation Info</string>
     <string name="info_model">Model</string>
     <string name="info_prompt">Prompt</string>
+    <string name="info_negative_prompt">Negative prompt</string>
+    <string name="info_resources">Files in metadata</string>
+    <string name="info_base_model">Base model</string>
+    <string name="info_sampler">Sampler</string>
+    <string name="info_steps">Steps</string>
+    <string name="info_cfg_scale">CFG scale</string>
+    <string name="info_seed">Seed</string>
+    <string name="info_size">Size</string>
     <string name="info_none">Not available</string>
     <string name="info_loading">Loading info…</string>
     <string name="info_load_failed">No generation info found</string>

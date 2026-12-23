@@ -43,6 +43,7 @@ class FavoritesRepository(
     okHttpClient: OkHttpClient,
     private val imageLoader: coil3.ImageLoader,
     private val mediaProcessor: org.movzx.dibella.util.MediaProcessor,
+    private val feedRepository: FeedRepository,
 ) : Closeable {
     private val resourceChecksInProgress = ConcurrentHashMap.newKeySet<Long>()
     private val resourceCheckTimestamps = ConcurrentHashMap<Long, Long>()
@@ -811,7 +812,11 @@ class FavoritesRepository(
             val initialFavorite = FavoriteImage.fromCivitaiImage(image, isSynced = false)
 
             favoriteImageDao.insertFavorite(initialFavorite)
-            repositoryScope.launch { ensureFavoriteResources(image) }
+
+            repositoryScope.launch {
+                ensureFavoriteResources(image)
+                feedRepository.refreshGenerationInfo(image.id)
+            }
         }
 
     private suspend fun removeFavorite(image: CivitaiImage) =

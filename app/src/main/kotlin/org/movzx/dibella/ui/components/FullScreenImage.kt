@@ -871,6 +871,39 @@ fun FullScreenImage(
                                     generationInfo.prompt?.takeIf { it.isNotBlank() }
                                         ?: stringResource(R.string.info_none),
                             )
+
+                            OptionalInfoRow(
+                                stringResource(R.string.info_negative_prompt),
+                                generationInfo.negativePrompt,
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_resources),
+                                generationInfo.resources,
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_base_model),
+                                generationInfo.baseModel,
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_sampler),
+                                generationInfo.sampler,
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_steps),
+                                generationInfo.steps?.toString(),
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_cfg_scale),
+                                generationInfo.cfgScale?.toString(),
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_seed),
+                                generationInfo.seed?.toString(),
+                            )
+                            OptionalInfoRow(
+                                stringResource(R.string.info_size),
+                                generationInfo.size,
+                            )
                         }
                     }
 
@@ -878,6 +911,13 @@ fun FullScreenImage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OptionalInfoRow(label: String, value: String?) {
+    if (!value.isNullOrBlank()) {
+        InfoRow(label = label, value = value)
     }
 }
 

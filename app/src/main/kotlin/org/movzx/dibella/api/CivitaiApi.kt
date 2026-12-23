@@ -24,6 +24,19 @@ interface CivitaiApi {
         @Query("cursor") cursor: String? = null,
     ): CivitaiApiResponse
 
+    /**
+     * Banyak id dalam satu request, untuk mengisi metadata favorit.
+     *
+     * Bentuk `meta` pada respons ini sama dengan [getImageById]: `{ id, meta: { ... } }`.
+     */
+    @GET("images")
+    suspend fun getImagesByIds(
+        @Query("ids") ids: String,
+        @Query("withMeta") withMeta: Boolean = true,
+        @Query("nsfw") nsfw: String = "X",
+        @Query("limit") limit: Int = 40,
+    ): ImageDetailResponse
+
     @GET("images")
     suspend fun getImageById(
         @Query("imageId") imageId: Long,

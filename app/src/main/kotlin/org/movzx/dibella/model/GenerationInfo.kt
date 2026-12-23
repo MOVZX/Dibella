@@ -1,13 +1,13 @@
 package org.movzx.dibella.model
 
 import com.squareup.moshi.JsonClass
-import org.movzx.dibella.model.CivitaiImage
 
 @JsonClass(generateAdapter = true)
 data class ImageDetailResponse(val items: List<ImageDetail>)
 
 @JsonClass(generateAdapter = true)
 data class ImageDetail(
+    val id: Long = 0,
     val baseModel: String? = null,
     val meta: ImageMetaWrapper? = null,
 )
@@ -38,6 +38,7 @@ data class GenerationMeta(
     val sampler: String? = null,
     val cfgScale: Float? = null,
     val seed: Long? = null,
+    val Size: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -61,31 +62,19 @@ data class ModelVersionInfo(val modelId: Long, val name: String? = null)
 data class ModelInfo(val name: String? = null, val type: String? = null)
 
 data class GenerationInfo(
+    /** Nama model dari Civitai, atau nilai `Model` dari metadata bila tidak ada tautan Civitai. */
     val model: String? = null,
+    /** Tautan model yang belum diurai menjadi nama. */
+    val modelVersionId: Long? = null,
+    /** Nama berkas dari blok `resources`, dipisah koma. */
+    val resources: String? = null,
+    val baseModel: String? = null,
     val prompt: String? = null,
+    val negativePrompt: String? = null,
+    val sampler: String? = null,
+    val steps: Int? = null,
+    val cfgScale: Float? = null,
+    val seed: Long? = null,
+    val size: String? = null,
     val error: String? = null,
-) {
-    companion object {
-        /** Null when the item carries no generation data, so the caller fetches it online. */
-        fun from(image: CivitaiImage): GenerationInfo? {
-            val meta = image.meta
-            val modelNames = mutableListOf<String>()
-            meta?.Model?.takeIf { it.isNotBlank() }?.let { modelNames.add(it) }
-
-            meta?.models?.filter { it.isNotBlank() }?.let { modelNames.addAll(it) }
-
-            meta?.resources?.forEach { resource ->
-                val name = resource.name?.takeIf { it.isNotBlank() } ?: return@forEach
-
-                modelNames.add(name)
-            }
-
-            val model = modelNames.distinct().joinToString(", ").ifBlank { image.baseModel.orEmpty() }
-            val prompt = meta?.prompt?.takeIf { it.isNotBlank() }
-
-            if (model.isBlank() && prompt == null) return null
-
-            return GenerationInfo(model = model, prompt = prompt)
-        }
-    }
-}
+)

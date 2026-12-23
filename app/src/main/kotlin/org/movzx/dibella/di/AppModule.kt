@@ -18,6 +18,7 @@ import org.movzx.dibella.api.CivitaiApi
 import org.movzx.dibella.api.CivitaiSearchApi
 import org.movzx.dibella.data.AppDatabase
 import org.movzx.dibella.data.FavoriteImageDao
+import org.movzx.dibella.data.FeedRepository
 import org.movzx.dibella.data.FavoritesRepository
 import org.movzx.dibella.data.UserPreferencesRepository
 import retrofit2.Retrofit
@@ -134,6 +135,11 @@ object AppModule {
     }
 
     @Provides
+    fun provideFavoriteMetaDao(database: AppDatabase): org.movzx.dibella.data.FavoriteMetaDao {
+        return database.favoriteMetaDao()
+    }
+
+    @Provides
     fun provideBookmarkDao(database: AppDatabase): org.movzx.dibella.data.BookmarkDao {
         return database.bookmarkDao()
     }
@@ -163,6 +169,7 @@ object AppModule {
         okHttpClient: OkHttpClient,
         imageLoader: coil3.ImageLoader,
         mediaProcessor: org.movzx.dibella.util.MediaProcessor,
+        feedRepository: FeedRepository,
     ): FavoritesRepository {
         return FavoritesRepository(
             context,
@@ -171,6 +178,7 @@ object AppModule {
             okHttpClient,
             imageLoader,
             mediaProcessor,
+            feedRepository,
         )
     }
 }

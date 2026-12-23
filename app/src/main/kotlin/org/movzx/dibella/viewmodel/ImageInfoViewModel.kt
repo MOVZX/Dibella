@@ -25,7 +25,6 @@ constructor(
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private var loadJob: Job? = null
-    private val cache = mutableMapOf<Long, GenerationInfo>()
 
     fun load(image: org.movzx.dibella.model.CivitaiImage) {
         loadJob?.cancel()
@@ -41,20 +40,16 @@ constructor(
             return
         }
 
-        cache[image.id]?.let { cached ->
-            _info.value = cached
-
-            return
-        }
-
         _isLoading.value = true
 
         loadJob =
             viewModelScope.launch {
-                val info = feedRepository.getGenerationInfo(image.id)
+                // Baris metadata di disk dibaca lebih dulu, supaya membuka item tidak selalu request.
+                val stored = feedRepository.storedGenerationInfo(image.id)
 
-                // Keselamatan jaringan tidak disimpan, supaya pembukaan ulang mencobanya lagi.
-                if (info.error.isNullOrBlank()) cache[image.id] = info
+                val info =
+                    if (stored != null) feedRepository.completeGenerationInfo(image.id, stored)
+                    else feedRepository.refreshGenerationInfo(image.id)
 
                 _info.value = info
                 _isLoading.value = false
