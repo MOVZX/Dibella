@@ -17,7 +17,7 @@ import org.movzx.dibella.R
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSidebar(
+fun SettingsSheet(
     cacheSize: String,
     apiKey: String,
     downloadPath: String?,
@@ -105,12 +105,10 @@ fun SettingsSidebar(
         )
     }
 
-    BaseSidebar(
+    BaseSheet(
         title = stringResource(R.string.settings),
-        onDismiss = onDismiss,
-        amoledMode = amoledMode,
     ) {
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_appearance),
             icon = Icons.Outlined.Palette,
         ) {
@@ -127,7 +125,7 @@ fun SettingsSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_player),
             icon = Icons.Outlined.PlayCircle,
         ) {
@@ -191,7 +189,7 @@ fun SettingsSidebar(
             }
         }
 
-        SidebarSection(title = stringResource(R.string.section_api), icon = Icons.Outlined.Key) {
+        SheetSection(title = stringResource(R.string.section_api), icon = Icons.Outlined.Key) {
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },
@@ -218,7 +216,7 @@ fun SettingsSidebar(
 
         }
 
-        SidebarSection(title = stringResource(R.string.section_lock), icon = Icons.Outlined.Lock) {
+        SheetSection(title = stringResource(R.string.section_lock), icon = Icons.Outlined.Lock) {
             Button(
                 onClick = { showSetPin = true },
                 modifier = Modifier.fillMaxWidth(),
@@ -261,7 +259,7 @@ fun SettingsSidebar(
             )
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_storage),
             icon = Icons.Outlined.Folder,
         ) {
@@ -372,7 +370,7 @@ fun SettingsSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_backup),
             icon = Icons.Outlined.Backup,
         ) {
@@ -412,7 +410,7 @@ fun SettingsSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_developer),
             icon = Icons.Outlined.Code,
         ) {
@@ -430,7 +428,7 @@ fun SettingsSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_cache),
             icon = Icons.Outlined.Storage,
         ) {

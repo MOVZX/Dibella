@@ -16,7 +16,7 @@ import org.movzx.dibella.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun DisplaySidebar(
+fun DisplaySheet(
     currentRoute: String,
     pageLimit: Int,
     gridColumns: Int,
@@ -27,7 +27,6 @@ fun DisplaySidebar(
     onUpdateType: (String) -> Unit,
     onScanDuplicates: (() -> Unit)? = null,
     hasItems: Boolean = true,
-    amoledMode: Boolean = false,
 ) {
 
     val pageLimits = integerArrayResource(R.array.page_limits)
@@ -36,10 +35,8 @@ fun DisplaySidebar(
     var currentGridColumns by remember(gridColumns) { mutableIntStateOf(gridColumns) }
     var currentType by remember(type) { mutableStateOf(type) }
 
-    BaseSidebar(
+    BaseSheet(
         title = stringResource(R.string.display_options),
-        onDismiss = onDismiss,
-        amoledMode = amoledMode,
         footer = {
             Button(
                 onClick = {
@@ -64,7 +61,7 @@ fun DisplaySidebar(
             }
         },
     ) {
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.section_app_config),
             icon = Icons.Outlined.Palette,
         ) {

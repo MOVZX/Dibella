@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SidebarSection(
+fun SheetSection(
     title: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,

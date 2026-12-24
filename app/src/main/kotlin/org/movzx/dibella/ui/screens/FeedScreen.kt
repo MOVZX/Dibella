@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.ImageLoader
-import org.movzx.dibella.RightSidebarType
+import org.movzx.dibella.AppSheetType
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.ui.components.*
 import org.movzx.dibella.viewmodel.FavoritesViewModel
@@ -24,18 +24,11 @@ fun FeedScreen(
     feedVideoAutoplay: Boolean,
     amoledMode: Boolean,
     favoritesPath: String?,
-    onOpenLeftSidebar: () -> Unit,
-    onOpenRightSidebar: (RightSidebarType) -> Unit,
+    onOpenSheet: (AppSheetType) -> Unit,
     onImageClick: (List<CivitaiImage>, Int, String) -> Unit,
     currentRoute: String?,
     onNavigate: (String) -> Unit,
-    leftDrawerState: DrawerState,
-    rightDrawerState: DrawerState,
-    scope: kotlinx.coroutines.CoroutineScope,
     selectedImageIndex: Int?,
-    backPressedTime: Long,
-    onUpdateBackPressedTime: (Long) -> Unit,
-    exitConfirmMsg: String,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -105,10 +98,10 @@ fun FeedScreen(
         topBar = {
             MainTopBar(
                 gridColumns = uiState.gridColumns,
-                onShowDisplayOptions = onOpenLeftSidebar,
+                onShowDisplayOptions = { onOpenSheet(AppSheetType.DISPLAY) },
                 onUpdateGridColumns = { viewModel.updateGridColumns(it) },
-                onShowFilters = { onOpenRightSidebar(RightSidebarType.FILTERS) },
-                onShowSettings = { onOpenRightSidebar(RightSidebarType.SETTINGS) },
+                onShowFilters = { onOpenSheet(AppSheetType.FILTERS) },
+                onShowSettings = { onOpenSheet(AppSheetType.SETTINGS) },
             )
         },
         bottomBar = {

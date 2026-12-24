@@ -15,14 +15,13 @@ import org.movzx.dibella.R
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun SearchFilterSidebar(
+fun SearchFilterSheet(
     type: String,
     sort: String,
     baseModel: String?,
     onDismiss: () -> Unit,
     onFilterChange: (String, String, String?) -> Unit,
     onResetFilters: () -> Unit,
-    amoledMode: Boolean = false,
 ) {
     val contentTypes = stringArrayResource(R.array.search_content_types)
     val sortOptions = stringArrayResource(R.array.search_sort_options)
@@ -69,10 +68,8 @@ fun SearchFilterSidebar(
         )
     }
 
-    BaseSidebar(
+    BaseSheet(
         title = stringResource(R.string.filters),
-        onDismiss = onDismiss,
-        amoledMode = amoledMode,
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
@@ -109,7 +106,7 @@ fun SearchFilterSidebar(
             }
         },
     ) {
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.content_type),
             icon = Icons.Default.FilterList,
         ) {
@@ -137,7 +134,7 @@ fun SearchFilterSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.base_model),
             icon = Icons.Default.AutoAwesome,
         ) {
@@ -177,7 +174,7 @@ fun SearchFilterSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.sort),
             icon = Icons.AutoMirrored.Filled.Sort,
         ) {

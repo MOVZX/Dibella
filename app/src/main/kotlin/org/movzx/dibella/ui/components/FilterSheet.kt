@@ -18,7 +18,7 @@ data class CivitaiTag(val id: Int?, val name: String)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun FilterSidebar(
+fun FilterSheet(
     nsfw: String,
     sort: String,
     period: String,
@@ -28,7 +28,6 @@ fun FilterSidebar(
     onDismiss: () -> Unit,
     onFilterChange: (String, String, String, String, String?, String?) -> Unit,
     onResetFilters: () -> Unit,
-    amoledMode: Boolean = false,
 ) {
     val tagNames = stringArrayResource(R.array.tag_names)
     val tagIdsArray = integerArrayResource(R.array.tag_ids)
@@ -108,10 +107,8 @@ fun FilterSidebar(
         )
     }
 
-    BaseSidebar(
+    BaseSheet(
         title = stringResource(R.string.filters),
-        onDismiss = onDismiss,
-        amoledMode = amoledMode,
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
@@ -146,7 +143,7 @@ fun FilterSidebar(
             }
         },
     ) {
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.content_type),
             icon = Icons.Default.FilterList,
         ) {
@@ -177,7 +174,7 @@ fun FilterSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.base_model),
             icon = Icons.Default.AutoAwesome,
         ) {
@@ -217,7 +214,7 @@ fun FilterSidebar(
             }
         }
 
-        SidebarSection(
+        SheetSection(
             title = stringResource(R.string.sort),
             icon = Icons.AutoMirrored.Filled.Sort,
         ) {
@@ -246,7 +243,7 @@ fun FilterSidebar(
             }
         }
 
-        SidebarSection(title = stringResource(R.string.period), icon = Icons.Default.Schedule) {
+        SheetSection(title = stringResource(R.string.period), icon = Icons.Default.Schedule) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 periods.forEach { option ->
                     FilterChip(
@@ -274,7 +271,7 @@ fun FilterSidebar(
             }
         }
 
-        SidebarSection(title = stringResource(R.string.tags), icon = Icons.Default.Tag) {
+        SheetSection(title = stringResource(R.string.tags), icon = Icons.Default.Tag) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -357,7 +354,7 @@ fun FilterSidebar(
             }
         }
 
-        SidebarSection(title = stringResource(R.string.nsfw), icon = Icons.Default.Warning) {
+        SheetSection(title = stringResource(R.string.nsfw), icon = Icons.Default.Warning) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 nsfwLevels.forEach { option ->
                     FilterChip(

@@ -29,7 +29,8 @@ import org.movzx.dibella.ui.screens.OnboardingScreen
 import org.movzx.dibella.ui.theme.DibellaTheme
 import org.movzx.dibella.util.ShortcutHelper
 
-enum class RightSidebarType {
+enum class AppSheetType {
+    DISPLAY,
     FILTERS,
     SEARCH_FILTERS,
     SETTINGS,

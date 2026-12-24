@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.ImageLoader
 import org.movzx.dibella.R
-import org.movzx.dibella.RightSidebarType
+import org.movzx.dibella.AppSheetType
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.ui.components.*
 import org.movzx.dibella.viewmodel.FavoritesViewModel
@@ -25,20 +25,13 @@ fun GalleryScreen(
     gridState: LazyStaggeredGridState,
     feedVideoAutoplay: Boolean,
     amoledMode: Boolean,
-    onOpenLeftSidebar: () -> Unit,
-    onOpenRightSidebar: (RightSidebarType) -> Unit,
+    onOpenSheet: (AppSheetType) -> Unit,
     onImageClick: (List<CivitaiImage>, Int, String) -> Unit,
     currentRoute: String?,
     onNavigate: (String) -> Unit,
     galleryRestored: Boolean,
     onGalleryRestored: (Boolean) -> Unit,
-    leftDrawerState: DrawerState,
-    rightDrawerState: DrawerState,
-    scope: kotlinx.coroutines.CoroutineScope,
     selectedImageIndex: Int?,
-    backPressedTime: Long,
-    onUpdateBackPressedTime: (Long) -> Unit,
-    exitConfirmMsg: String,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -109,10 +102,10 @@ fun GalleryScreen(
                 onShowBatchConfirmDialog = { showBatchConfirmDialog = true },
                 onClearDuplicatesMode = { viewModel.clearDuplicatesMode() },
                 onRemoveDuplicates = { viewModel.removeDuplicates() },
-                onOpenLeftSidebar = onOpenLeftSidebar,
+                onOpenDisplaySheet = { onOpenSheet(AppSheetType.DISPLAY) },
                 onUpdateGridColumns = { viewModel.updateGridColumns(it) },
                 onShowFilters = null,
-                onShowSettings = { onOpenRightSidebar(RightSidebarType.SETTINGS) },
+                onShowSettings = { onOpenSheet(AppSheetType.SETTINGS) },
             )
         },
         bottomBar = {

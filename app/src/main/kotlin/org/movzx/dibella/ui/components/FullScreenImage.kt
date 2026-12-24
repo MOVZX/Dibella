@@ -38,6 +38,7 @@ import coil3.request.ImageRequest
 import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.movzx.dibella.R
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.model.FavoriteImage
@@ -824,25 +825,29 @@ fun FullScreenImage(
         }
 
         if (showInfoSheet) {
+            val infoScope = rememberCoroutineScope()
+            val infoSheetState = rememberModalBottomSheetState()
+            val infoSheetColor = colorResource(R.color.surface)
+            val closeInfoSheet: () -> Unit = {
+                infoScope
+                    .launch { infoSheetState.hide() }
+                    .invokeOnCompletion { if (!infoSheetState.isVisible) showInfoSheet = false }
+            }
+
             ModalBottomSheet(
                 onDismissRequest = { showInfoSheet = false },
-                containerColor = colorResource(R.color.surface),
+                sheetState = infoSheetState,
+                containerColor = infoSheetColor,
+                properties = ModalBottomSheetProperties(false, true),
             ) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .heightIn(max = 500.dp)
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
-                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                CompositionLocalProvider(
+                    LocalSheetState provides infoSheetState,
+                    LocalSheetColor provides infoSheetColor,
                 ) {
-                    Text(
-                        text = stringResource(R.string.info_sheet_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = androidx.compose.ui.res.colorResource(R.color.pure_white),
-                    )
+                    BackHandler { closeInfoSheet() }
 
-                    when {
+                    BaseSheet(title = stringResource(R.string.info_sheet_title)) {
+                        when {
                         isInfoLoading -> Text(
                             text = stringResource(R.string.info_loading),
                             style = MaterialTheme.typography.bodyMedium,
@@ -912,8 +917,7 @@ fun FullScreenImage(
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(24.dp))
+                    }
                 }
             }
         }

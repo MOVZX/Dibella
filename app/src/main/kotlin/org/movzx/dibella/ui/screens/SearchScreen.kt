@@ -29,7 +29,7 @@ import coil3.ImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.movzx.dibella.R
-import org.movzx.dibella.RightSidebarType
+import org.movzx.dibella.AppSheetType
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.model.CivitaiSearchResult
 import org.movzx.dibella.ui.components.*
@@ -44,17 +44,11 @@ fun SearchScreen(
     gridState: LazyStaggeredGridState,
     amoledMode: Boolean,
     favoritesPath: String?,
-    onOpenRightSidebar: (RightSidebarType) -> Unit,
+    onOpenSheet: (AppSheetType) -> Unit,
     onImageClick: (List<CivitaiImage>, Int, String) -> Unit,
     currentRoute: String?,
     onNavigate: (String) -> Unit,
-    leftDrawerState: DrawerState,
-    rightDrawerState: DrawerState,
-    scope: kotlinx.coroutines.CoroutineScope,
     selectedImageIndex: Int?,
-    backPressedTime: Long,
-    onUpdateBackPressedTime: (Long) -> Unit,
-    exitConfirmMsg: String,
     favoriteIds: Set<Long>,
     onToggleFavorite: (CivitaiImage) -> Unit,
     onGetFavoriteFlow:
@@ -140,13 +134,11 @@ fun SearchScreen(
                     focusManager.clearFocus()
                     viewModel.search(query, forceNew = true)
                 },
-                onShowFilters = { onOpenRightSidebar(RightSidebarType.SEARCH_FILTERS) },
-                onShowSettings = { onOpenRightSidebar(RightSidebarType.SETTINGS) },
+                onShowFilters = { onOpenSheet(AppSheetType.SEARCH_FILTERS) },
+                onShowSettings = { onOpenSheet(AppSheetType.SETTINGS) },
                 gridColumns = uiState.gridColumns,
                 onUpdateGridColumns = onUpdateGridColumns,
-                scope = scope,
-                leftDrawerState = leftDrawerState,
-                onShowDisplayOptions = { scope.launch { leftDrawerState.open() } },
+                onShowDisplayOptions = { onOpenSheet(AppSheetType.DISPLAY) },
             )
         },
         bottomBar = {
@@ -216,8 +208,6 @@ fun SearchTopBar(
     gridColumns: Int,
     onUpdateGridColumns: (Int) -> Unit,
     onShowDisplayOptions: () -> Unit,
-    scope: kotlinx.coroutines.CoroutineScope,
-    leftDrawerState: DrawerState,
 ) {
     var searchQuery by remember { mutableStateOf(query) }
 

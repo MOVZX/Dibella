@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.movzx.dibella.R
-import org.movzx.dibella.RightSidebarType
+import org.movzx.dibella.AppSheetType
 import org.movzx.dibella.model.Bookmark
 import org.movzx.dibella.ui.components.*
 import org.movzx.dibella.viewmodel.BookmarkViewModel
@@ -39,14 +39,7 @@ fun BookmarkScreen(
     currentRoute: String?,
     amoledMode: Boolean,
     onNavigate: (String) -> Unit,
-    onOpenRightSidebar: (RightSidebarType) -> Unit,
-    leftDrawerState: DrawerState,
-    rightDrawerState: DrawerState,
-    scope: kotlinx.coroutines.CoroutineScope,
-    selectedImageIndex: Int?,
-    backPressedTime: Long,
-    onUpdateBackPressedTime: (Long) -> Unit,
-    exitConfirmMsg: String,
+    onOpenSheet: (AppSheetType) -> Unit,
     galleryRestored: Boolean,
     onGalleryRestored: (Boolean) -> Unit,
 ) {
@@ -207,7 +200,7 @@ fun BookmarkScreen(
                 onShowDisplayOptions = null,
                 onUpdateGridColumns = null,
                 onShowFilters = null,
-                onShowSettings = { onOpenRightSidebar(RightSidebarType.SETTINGS) },
+                onShowSettings = { onOpenSheet(AppSheetType.SETTINGS) },
             )
         },
         bottomBar = {

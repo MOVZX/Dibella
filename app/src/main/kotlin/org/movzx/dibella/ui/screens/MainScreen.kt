@@ -2,6 +2,7 @@ package org.movzx.dibella.ui.screens
 
 import android.app.Activity
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -35,7 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.movzx.dibella.MainActivity
 import org.movzx.dibella.R
-import org.movzx.dibella.RightSidebarType
+import org.movzx.dibella.AppSheetType
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.model.GenerationInfo
 import org.movzx.dibella.ui.components.*
@@ -66,7 +67,7 @@ fun InteractiveTopBar(
     onShowBatchConfirmDialog: () -> Unit,
     onClearDuplicatesMode: () -> Unit,
     onRemoveDuplicates: () -> Unit,
-    onOpenLeftSidebar: () -> Unit,
+    onOpenDisplaySheet: () -> Unit,
     onUpdateGridColumns: (Int) -> Unit,
     onShowFilters: (() -> Unit)?,
     onShowSettings: () -> Unit,
@@ -91,7 +92,7 @@ fun InteractiveTopBar(
     } else {
         MainTopBar(
             gridColumns = gridColumns,
-            onShowDisplayOptions = onOpenLeftSidebar,
+            onShowDisplayOptions = onOpenDisplaySheet,
             onUpdateGridColumns = onUpdateGridColumns,
             onShowFilters = onShowFilters,
             onShowSettings = onShowSettings,
@@ -99,6 +100,7 @@ fun InteractiveTopBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutableStateOf(null)) {
     val context = LocalContext.current
@@ -116,8 +118,13 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
     val generationInfo by imageInfoViewModel.info.collectAsState()
     val isInfoLoading by imageInfoViewModel.isLoading.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
-    val leftDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val rightDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var openSheet by remember { mutableStateOf<AppSheetType?>(null) }
+    val sheetState = rememberModalBottomSheetState()
+    val closeSheet: () -> Unit = {
+        scope
+            .launch { sheetState.hide() }
+            .invokeOnCompletion { if (!sheetState.isVisible) openSheet = null }
+    }
     val feedGridState = rememberLazyStaggeredGridState()
     val favoritesGridState = rememberLazyStaggeredGridState()
     val galleryGridState = rememberLazyStaggeredGridState()
@@ -145,7 +152,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
 
     var favoritesRestored by remember { mutableStateOf(false) }
     var galleryRestored by remember { mutableStateOf(false) }
-    var rightSidebarType by remember { mutableStateOf(RightSidebarType.FILTERS) }
     var selectedImageIndex by remember { mutableStateOf<Int?>(null) }
     var fullScreenImages by remember { mutableStateOf<List<CivitaiImage>>(emptyList()) }
     var fullScreenViewMode by remember { mutableStateOf("feed") }
@@ -161,17 +167,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
             intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             context.startActivity(intent)
             (context as? Activity)?.finishAffinity()
-        }
-    }
-
-    LaunchedEffect(rightDrawerState.targetValue, currentRoute) {
-        if (rightDrawerState.targetValue == DrawerValue.Closed) {
-            rightSidebarType =
-                when (currentRoute) {
-                    "feed" -> RightSidebarType.FILTERS
-                    "search" -> RightSidebarType.SEARCH_FILTERS
-                    else -> RightSidebarType.SETTINGS
-                }
         }
     }
 
@@ -242,242 +237,28 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
         favoritesViewModel.setActiveRoute(currentRoute)
     }
 
-    val leftParallax by
-        animateFloatAsState(
-            targetValue = if (leftDrawerState.targetValue == DrawerValue.Open) 40f else 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
-            label = "leftParallax",
-        )
-
-    val rightParallax by
-        animateFloatAsState(
-            targetValue = if (rightDrawerState.targetValue == DrawerValue.Open) -40f else 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
-            label = "rightParallax",
-        )
-
     CompositionLocalProvider(
         LocalVideoPlayerManager provides videoPlayerManager,
         LocalDibellaApiKey provides settingsState.apiKey,
     ) {
-        val sidebarColor =
-            if (settingsState.amoledMode) androidx.compose.ui.graphics.Color.Black
-            else MaterialTheme.colorScheme.surface
-
-        ModalNavigationDrawer(
-            drawerState = leftDrawerState,
-            gesturesEnabled = selectedImageIndex == null && currentRoute != "bookmarks",
-            drawerContent = {
-                ModalDrawerSheet(
-                    modifier = Modifier.width(320.dp).fillMaxHeight(),
-                    drawerContainerColor = sidebarColor,
-                    drawerShape = androidx.compose.ui.graphics.RectangleShape,
-                ) {
-                    if (currentRoute == "feed") {
-                        val feedUiState by feedViewModel.uiState.collectAsState()
-
-                        DisplaySidebar(
-                            currentRoute = currentRoute,
-                            pageLimit = feedUiState.pageLimit,
-                            gridColumns = feedUiState.gridColumns,
-                            type = "all",
-                            amoledMode = settingsState.amoledMode,
-                            onDismiss = { scope.launch { leftDrawerState.close() } },
-                            onUpdatePageLimit = { feedViewModel.updatePageLimit(it) },
-                            onUpdateGridColumns = { feedViewModel.updateGridColumns(it) },
-                            onUpdateType = {},
-                        )
-                    } else if (currentRoute == "favorites") {
-                        val favoritesUiState by favoritesViewModel.uiState.collectAsState()
-
-                        DisplaySidebar(
-                            currentRoute = currentRoute,
-                            pageLimit = 200,
-                            gridColumns = favoritesUiState.gridColumns,
-                            type = favoritesUiState.type,
-                            hasItems = favoritesUiState.images.isNotEmpty(),
-                            amoledMode = settingsState.amoledMode,
-                            onDismiss = { scope.launch { leftDrawerState.close() } },
-                            onUpdatePageLimit = {},
-                            onUpdateGridColumns = { favoritesViewModel.updateGridColumns(it) },
-                            onUpdateType = { favoritesViewModel.updateType(it) },
-                            onScanDuplicates = {
-                                scope.launch {
-                                    favoritesViewModel.findDuplicates()
-                                    leftDrawerState.close()
-                                }
-                            },
-                        )
-                    } else if (currentRoute == "gallery") {
-                        val galleryUiState by galleryViewModel.uiState.collectAsState()
-                        DisplaySidebar(
-                            currentRoute = currentRoute,
-                            pageLimit = 200,
-                            gridColumns = galleryUiState.gridColumns,
-                            type = galleryUiState.type,
-                            hasItems = galleryUiState.images.isNotEmpty(),
-                            amoledMode = settingsState.amoledMode,
-                            onDismiss = { scope.launch { leftDrawerState.close() } },
-                            onUpdatePageLimit = {},
-                            onUpdateGridColumns = { galleryViewModel.updateGridColumns(it) },
-                            onUpdateType = { galleryViewModel.updateType(it) },
-                            onScanDuplicates = {
-                                scope.launch {
-                                    galleryViewModel.findDuplicates()
-                                    leftDrawerState.close()
-                                }
-                            },
-                        )
-                    } else if (currentRoute == "search") {
-                        val feedUiState by feedViewModel.uiState.collectAsState()
-                        val searchUiState by searchViewModel.uiState.collectAsState()
-
-                        DisplaySidebar(
-                            currentRoute = currentRoute,
-                            pageLimit = feedUiState.pageLimit,
-                            gridColumns = searchUiState.gridColumns,
-                            type = "image",
-                            amoledMode = settingsState.amoledMode,
-                            onDismiss = { scope.launch { leftDrawerState.close() } },
-                            onUpdatePageLimit = { feedViewModel.updatePageLimit(it) },
-                            onUpdateGridColumns = { feedViewModel.updateGridColumns(it) },
-                            onUpdateType = {},
-                        )
-                    }
-                }
-            },
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(
+                        if (settingsState.amoledMode)
+                            androidx.compose.ui.graphics.SolidColor(
+                                androidx.compose.ui.graphics.Color.Black
+                            )
+                        else
+                            Brush.radialGradient(
+                                colors =
+                                    listOf(
+                                        colorResource(R.color.background_center),
+                                        colorResource(R.color.background),
+                                    )
+                            )
+                    )
         ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                ModalNavigationDrawer(
-                    drawerState = rightDrawerState,
-                    gesturesEnabled = selectedImageIndex == null && leftDrawerState.isClosed,
-                    drawerContent = {
-                        ModalDrawerSheet(
-                            modifier = Modifier.width(320.dp).fillMaxHeight(),
-                            drawerContainerColor = sidebarColor,
-                            drawerShape = androidx.compose.ui.graphics.RectangleShape,
-                        ) {
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides LayoutDirection.Ltr
-                            ) {
-                                if (
-                                    rightSidebarType == RightSidebarType.FILTERS &&
-                                        currentRoute == "feed"
-                                ) {
-                                    val feedUiState by feedViewModel.uiState.collectAsState()
-
-                                    FilterSidebar(
-                                        nsfw = feedUiState.nsfw,
-                                        sort = feedUiState.sort,
-                                        period = feedUiState.period,
-                                        type = feedUiState.type,
-                                        tagIds = feedUiState.tagIds,
-                                        baseModel = feedUiState.baseModel,
-                                        amoledMode = settingsState.amoledMode,
-                                        onDismiss = { scope.launch { rightDrawerState.close() } },
-                                        onFilterChange = { n, s, p, t, tg, bm ->
-                                            feedViewModel.updateFilters(n, s, p, t, tg, bm)
-                                        },
-                                        onResetFilters = { feedViewModel.resetFilters() },
-                                    )
-                                } else if (
-                                    rightSidebarType == RightSidebarType.SEARCH_FILTERS &&
-                                        currentRoute == "search"
-                                ) {
-                                    val searchUiState by searchViewModel.uiState.collectAsState()
-
-                                    SearchFilterSidebar(
-                                        type = searchUiState.type,
-                                        sort = searchUiState.sort,
-                                        baseModel = searchUiState.baseModel,
-                                        amoledMode = settingsState.amoledMode,
-                                        onDismiss = { scope.launch { rightDrawerState.close() } },
-                                        onFilterChange = { type, sort, baseModel ->
-                                            searchViewModel.updateSearchFilters(type, sort, baseModel)
-                                        },
-                                        onResetFilters = {
-                                            searchViewModel.updateSearchFilters(
-                                                "image",
-                                                "Relevancy",
-                                                null,
-                                            )
-                                        },
-                                    )
-                                } else {
-                                    SettingsSidebar(
-                                        cacheSize = settingsState.cacheSize,
-                                        apiKey = settingsState.apiKey,
-                                        downloadPath = settingsState.downloadPath,
-                                        favoritesPath = settingsState.favoritesPath,
-                                        debugEnabled = settingsState.debugEnabled,
-                                        hidePlayerControls = settingsState.hidePlayerControls,
-                                        alwaysEnableHD = settingsState.alwaysEnableHD,
-                                        alwaysMuteVideo = settingsState.alwaysMuteVideo,
-                                        feedVideoAutoplay = settingsState.feedVideoAutoplay,
-                                        amoledMode = settingsState.amoledMode,
-                                        lockPinSet = settingsState.lockPinSet,
-                                        lockFingerprint = settingsState.lockFingerprint,
-                                        onSetLockPin = { settingsViewModel.setLockPin(it) },
-                                        onSetLockFingerprint = {
-                                            settingsViewModel.setLockFingerprint(it)
-                                        },
-                                        onDismiss = { scope.launch { rightDrawerState.close() } },
-                                        onClearCache = { settingsViewModel.clearImageCache() },
-                                        onSaveApiKey = { settingsViewModel.updateApiKey(it) },
-                                        onUpdateDownloadPath = {
-                                            settingsViewModel.updateDownloadPath(it)
-                                        },
-                                        onUpdateFavoritesPath = {
-                                            settingsViewModel.updateFavoritesPath(it)
-                                        },
-                                        onPickDirectory = { dirPickerLauncher.launch(null) },
-                                        onPickFavoritesDirectory = {
-                                            favDirPickerLauncher.launch(null)
-                                        },
-                                        onExport = { exportLauncher.launch(backupFilename) },
-                                        onImport = { importLauncher.launch(arrayOf(mimeJson)) },
-                                        onToggleDebug = {
-                                            settingsViewModel.updateDebugEnabled(it)
-                                        },
-                                        onHidePlayerControls = {
-                                            settingsViewModel.updateHidePlayerControls(it)
-                                        },
-                                        onAlwaysEnableHD = {
-                                            settingsViewModel.updateAlwaysEnableHD(it)
-                                        },
-                                        onAlwaysMuteVideo = {
-                                            settingsViewModel.updateAlwaysMuteVideo(it)
-                                        },
-                                        onFeedVideoAutoplay = {
-                                            settingsViewModel.updateFeedVideoAutoplay(it)
-                                        },
-                                        onToggleAmoled = { settingsViewModel.updateAmoledMode(it) },
-                                    )
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Box(
-                            modifier =
-                                Modifier.fillMaxSize()
-                                    .graphicsLayer { translationX = leftParallax + rightParallax }
-                                    .background(
-                                        if (settingsState.amoledMode)
-                                            androidx.compose.ui.graphics.SolidColor(
-                                                androidx.compose.ui.graphics.Color.Black
-                                            )
-                                        else
-                                            Brush.radialGradient(
-                                                colors =
-                                                    listOf(
-                                                        colorResource(R.color.background_center),
-                                                        colorResource(R.color.background),
-                                                    )
-                                            )
-                                    )
-                        ) {
                             if (!settingsState.amoledMode) {
                                 val glowTransition =
                                     rememberInfiniteTransition(label = "ambientGlow")
@@ -573,13 +354,7 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                 onFavoritesRestored = { favoritesRestored = it },
                                 galleryRestored = galleryRestored,
                                 onGalleryRestored = { galleryRestored = it },
-                                onOpenLeftSidebar = { scope.launch { leftDrawerState.open() } },
-                                onOpenRightSidebar = {
-                                    rightSidebarType = it
-                                    scope.launch { rightDrawerState.open() }
-                                },
-                                rightSidebarType = rightSidebarType,
-                                onUpdateRightSidebarType = { rightSidebarType = it },
+                                onOpenSheet = { openSheet = it },
                                 onImageClick = { images, index, mode ->
                                     fullScreenImages = images
                                     selectedImageIndex = index
@@ -587,22 +362,249 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                 },
                                 onUpdateLastRoute = { settingsViewModel.updateLastRoute(it) },
                                 onUpdateGridColumns = { searchViewModel.updateGridColumns(it) },
-                                leftDrawerState = leftDrawerState,
-                                rightDrawerState = rightDrawerState,
-                                scope = scope,
                                 selectedImageIndex = selectedImageIndex,
-                                backPressedTime = backPressedTime,
-                                onUpdateBackPressedTime = { backPressedTime = it },
-                                exitConfirmMsg = exitConfirmMsg,
                             )
+
+                            if (openSheet != null) {
+                                val sheetType = openSheet!!
+                                val sheetContainerColor =
+                                    if (settingsState.amoledMode)
+                                        androidx.compose.ui.graphics.Color.Black
+                                    else MaterialTheme.colorScheme.surface
+
+                                ModalBottomSheet(
+                                    onDismissRequest = { openSheet = null },
+                                    sheetState = sheetState,
+                                    containerColor = sheetContainerColor,
+                                    properties = ModalBottomSheetProperties(false, true),
+                                ) {
+                                    CompositionLocalProvider(
+                                        LocalSheetState provides sheetState,
+                                        LocalSheetColor provides sheetContainerColor,
+                                    ) {
+                                        BackHandler { closeSheet() }
+
+                                        when (sheetType) {
+                                        AppSheetType.DISPLAY -> {
+                                            when (currentRoute) {
+                                                "feed" -> {
+                                                    val feedUiState by
+                                                        feedViewModel.uiState.collectAsState()
+
+                                                    DisplaySheet(
+                                                        currentRoute = currentRoute,
+                                                        pageLimit = feedUiState.pageLimit,
+                                                        gridColumns = feedUiState.gridColumns,
+                                                        type = "all",
+                                                        onDismiss = closeSheet,
+                                                        onUpdatePageLimit = {
+                                                            feedViewModel.updatePageLimit(it)
+                                                        },
+                                                        onUpdateGridColumns = {
+                                                            feedViewModel.updateGridColumns(it)
+                                                        },
+                                                        onUpdateType = {},
+                                                    )
+                                                }
+                                                "favorites" -> {
+                                                    val favoritesUiState by
+                                                        favoritesViewModel.uiState.collectAsState()
+
+                                                    DisplaySheet(
+                                                        currentRoute = currentRoute,
+                                                        pageLimit = 200,
+                                                        gridColumns =
+                                                            favoritesUiState.gridColumns,
+                                                        type = favoritesUiState.type,
+                                                        hasItems =
+                                                            favoritesUiState.images.isNotEmpty(),
+                                                        onDismiss = closeSheet,
+                                                        onUpdatePageLimit = {},
+                                                        onUpdateGridColumns = {
+                                                            favoritesViewModel.updateGridColumns(it)
+                                                        },
+                                                        onUpdateType = {
+                                                            favoritesViewModel.updateType(it)
+                                                        },
+                                                        onScanDuplicates = {
+                                                            scope.launch {
+                                                                favoritesViewModel.findDuplicates()
+                                                                closeSheet()
+                                                            }
+                                                        },
+                                                    )
+                                                }
+                                                "gallery" -> {
+                                                    val galleryUiState by
+                                                        galleryViewModel.uiState.collectAsState()
+
+                                                    DisplaySheet(
+                                                        currentRoute = currentRoute,
+                                                        pageLimit = 200,
+                                                        gridColumns = galleryUiState.gridColumns,
+                                                        type = galleryUiState.type,
+                                                        hasItems =
+                                                            galleryUiState.images.isNotEmpty(),
+                                                        onDismiss = closeSheet,
+                                                        onUpdatePageLimit = {},
+                                                        onUpdateGridColumns = {
+                                                            galleryViewModel.updateGridColumns(it)
+                                                        },
+                                                        onUpdateType = {
+                                                            galleryViewModel.updateType(it)
+                                                        },
+                                                        onScanDuplicates = {
+                                                            scope.launch {
+                                                                galleryViewModel.findDuplicates()
+                                                                closeSheet()
+                                                            }
+                                                        },
+                                                    )
+                                                }
+                                                "search" -> {
+                                                    val feedUiState by
+                                                        feedViewModel.uiState.collectAsState()
+                                                    val searchUiState by
+                                                        searchViewModel.uiState.collectAsState()
+
+                                                    DisplaySheet(
+                                                        currentRoute = currentRoute,
+                                                        pageLimit = feedUiState.pageLimit,
+                                                        gridColumns = searchUiState.gridColumns,
+                                                        type = "image",
+                                                        onDismiss = closeSheet,
+                                                        onUpdatePageLimit = {
+                                                            feedViewModel.updatePageLimit(it)
+                                                        },
+                                                        onUpdateGridColumns = {
+                                                            searchViewModel.updateGridColumns(it)
+                                                        },
+                                                        onUpdateType = {},
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        AppSheetType.FILTERS -> {
+                                            val feedUiState by
+                                                feedViewModel.uiState.collectAsState()
+
+                                            FilterSheet(
+                                                nsfw = feedUiState.nsfw,
+                                                sort = feedUiState.sort,
+                                                period = feedUiState.period,
+                                                type = feedUiState.type,
+                                                tagIds = feedUiState.tagIds,
+                                                baseModel = feedUiState.baseModel,
+                                                onDismiss = closeSheet,
+                                                onFilterChange = { n, s, p, t, tg, bm ->
+                                                    feedViewModel.updateFilters(n, s, p, t, tg, bm)
+                                                },
+                                                onResetFilters = { feedViewModel.resetFilters() },
+                                            )
+                                        }
+                                        AppSheetType.SEARCH_FILTERS -> {
+                                            val searchUiState by
+                                                searchViewModel.uiState.collectAsState()
+
+                                            SearchFilterSheet(
+                                                type = searchUiState.type,
+                                                sort = searchUiState.sort,
+                                                baseModel = searchUiState.baseModel,
+                                                onDismiss = closeSheet,
+                                                onFilterChange = { type, sort, baseModel ->
+                                                    searchViewModel.updateSearchFilters(
+                                                        type,
+                                                        sort,
+                                                        baseModel,
+                                                    )
+                                                },
+                                                onResetFilters = {
+                                                    searchViewModel.updateSearchFilters(
+                                                        "image",
+                                                        "Relevancy",
+                                                        null,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                        AppSheetType.SETTINGS -> {
+                                            SettingsSheet(
+                                                cacheSize = settingsState.cacheSize,
+                                                apiKey = settingsState.apiKey,
+                                                downloadPath = settingsState.downloadPath,
+                                                favoritesPath = settingsState.favoritesPath,
+                                                debugEnabled = settingsState.debugEnabled,
+                                                hidePlayerControls =
+                                                    settingsState.hidePlayerControls,
+                                                alwaysEnableHD = settingsState.alwaysEnableHD,
+                                                alwaysMuteVideo = settingsState.alwaysMuteVideo,
+                                                feedVideoAutoplay =
+                                                    settingsState.feedVideoAutoplay,
+                                                onDismiss = closeSheet,
+                                                onClearCache = {
+                                                    settingsViewModel.clearImageCache()
+                                                },
+                                                onSaveApiKey = {
+                                                    settingsViewModel.updateApiKey(it)
+                                                },
+                                                onUpdateDownloadPath = {
+                                                    settingsViewModel.updateDownloadPath(it)
+                                                },
+                                                onUpdateFavoritesPath = {
+                                                    settingsViewModel.updateFavoritesPath(it)
+                                                },
+                                                onPickDirectory = {
+                                                    dirPickerLauncher.launch(null)
+                                                },
+                                                onPickFavoritesDirectory = {
+                                                    favDirPickerLauncher.launch(null)
+                                                },
+                                                onExport = {
+                                                    exportLauncher.launch(backupFilename)
+                                                },
+                                                onImport = {
+                                                    importLauncher.launch(arrayOf(mimeJson))
+                                                },
+                                                onToggleDebug = {
+                                                    settingsViewModel.updateDebugEnabled(it)
+                                                },
+                                                onHidePlayerControls = {
+                                                    settingsViewModel.updateHidePlayerControls(it)
+                                                },
+                                                onAlwaysEnableHD = {
+                                                    settingsViewModel.updateAlwaysEnableHD(it)
+                                                },
+                                                onAlwaysMuteVideo = {
+                                                    settingsViewModel.updateAlwaysMuteVideo(it)
+                                                },
+                                                onFeedVideoAutoplay = {
+                                                    settingsViewModel.updateFeedVideoAutoplay(it)
+                                                },
+                                                amoledMode = settingsState.amoledMode,
+                                                onToggleAmoled = {
+                                                    settingsViewModel.updateAmoledMode(it)
+                                                },
+                                                lockPinSet = settingsState.lockPinSet,
+                                                lockFingerprint = settingsState.lockFingerprint,
+                                                onSetLockPin = {
+                                                    settingsViewModel.setLockPin(it)
+                                                },
+                                                onSetLockFingerprint = {
+                                                    settingsViewModel.setLockFingerprint(it)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                             AppBackHandler(
                                 enabled = true,
                                 isSelectionMode = false,
                                 clearSelection = {},
-                                leftDrawerState = leftDrawerState,
-                                rightDrawerState = rightDrawerState,
-                                scope = scope,
+                                isSheetOpen = openSheet != null,
+                                onCloseSheet = closeSheet,
                                 backPressedTime = backPressedTime,
                                 onUpdateBackPressedTime = { backPressedTime = it },
                                 exitConfirmMsg = exitConfirmMsg,
@@ -684,10 +686,6 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                 )
                             }
                         }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -710,20 +708,11 @@ fun AppNavigation(
     onFavoritesRestored: (Boolean) -> Unit,
     galleryRestored: Boolean,
     onGalleryRestored: (Boolean) -> Unit,
-    onOpenLeftSidebar: () -> Unit,
-    onOpenRightSidebar: (RightSidebarType) -> Unit,
-    rightSidebarType: RightSidebarType,
-    onUpdateRightSidebarType: (RightSidebarType) -> Unit,
+    onOpenSheet: (AppSheetType) -> Unit,
     onImageClick: (List<CivitaiImage>, Int, String) -> Unit,
     onUpdateLastRoute: (String) -> Unit,
     onUpdateGridColumns: (Int) -> Unit,
-    leftDrawerState: DrawerState,
-    rightDrawerState: DrawerState,
-    scope: kotlinx.coroutines.CoroutineScope,
     selectedImageIndex: Int?,
-    backPressedTime: Long,
-    onUpdateBackPressedTime: (Long) -> Unit,
-    exitConfirmMsg: String,
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -749,18 +738,11 @@ fun AppNavigation(
                 feedVideoAutoplay = feedVideoAutoplay,
                 amoledMode = amoledMode,
                 favoritesPath = favoritesPath,
-                onOpenLeftSidebar = onOpenLeftSidebar,
-                onOpenRightSidebar = onOpenRightSidebar,
+                onOpenSheet = onOpenSheet,
                 onImageClick = onImageClick,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
-                leftDrawerState = leftDrawerState,
-                rightDrawerState = rightDrawerState,
-                scope = scope,
                 selectedImageIndex = selectedImageIndex,
-                backPressedTime = backPressedTime,
-                onUpdateBackPressedTime = onUpdateBackPressedTime,
-                exitConfirmMsg = exitConfirmMsg,
             )
         }
 
@@ -772,17 +754,11 @@ fun AppNavigation(
                 gridState = searchGridState,
                 amoledMode = amoledMode,
                 favoritesPath = favoritesPath,
-                onOpenRightSidebar = onOpenRightSidebar,
+                onOpenSheet = onOpenSheet,
                 onImageClick = onImageClick,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
-                leftDrawerState = leftDrawerState,
-                rightDrawerState = rightDrawerState,
-                scope = scope,
                 selectedImageIndex = selectedImageIndex,
-                backPressedTime = backPressedTime,
-                onUpdateBackPressedTime = onUpdateBackPressedTime,
-                exitConfirmMsg = exitConfirmMsg,
                 favoriteIds = favoritesUiState.favoriteIds,
                 onToggleFavorite = { image -> favoritesViewModel.toggleFavorite(image) },
                 onGetFavoriteFlow = { id -> favoritesViewModel.getFavoriteFlow(id) },
@@ -803,20 +779,13 @@ fun AppNavigation(
                 feedVideoAutoplay = feedVideoAutoplay,
                 amoledMode = amoledMode,
                 favoritesPath = favoritesPath,
-                onOpenLeftSidebar = onOpenLeftSidebar,
-                onOpenRightSidebar = onOpenRightSidebar,
+                onOpenSheet = onOpenSheet,
                 onImageClick = onImageClick,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
                 favoritesRestored = favoritesRestored,
                 onFavoritesRestored = onFavoritesRestored,
-                leftDrawerState = leftDrawerState,
-                rightDrawerState = rightDrawerState,
-                scope = scope,
                 selectedImageIndex = selectedImageIndex,
-                backPressedTime = backPressedTime,
-                onUpdateBackPressedTime = onUpdateBackPressedTime,
-                exitConfirmMsg = exitConfirmMsg,
             )
         }
 
@@ -826,20 +795,13 @@ fun AppNavigation(
                 gridState = galleryGridState,
                 feedVideoAutoplay = feedVideoAutoplay,
                 amoledMode = amoledMode,
-                onOpenLeftSidebar = onOpenLeftSidebar,
-                onOpenRightSidebar = onOpenRightSidebar,
+                onOpenSheet = onOpenSheet,
                 onImageClick = onImageClick,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
                 galleryRestored = galleryRestored,
                 onGalleryRestored = onGalleryRestored,
-                leftDrawerState = leftDrawerState,
-                rightDrawerState = rightDrawerState,
-                scope = scope,
                 selectedImageIndex = selectedImageIndex,
-                backPressedTime = backPressedTime,
-                onUpdateBackPressedTime = onUpdateBackPressedTime,
-                exitConfirmMsg = exitConfirmMsg,
             )
         }
 
@@ -848,17 +810,7 @@ fun AppNavigation(
                 currentRoute = currentRoute,
                 amoledMode = amoledMode,
                 onNavigate = onNavigate,
-                onOpenRightSidebar = { type ->
-                    onUpdateRightSidebarType(type)
-                    scope.launch { rightDrawerState.open() }
-                },
-                leftDrawerState = leftDrawerState,
-                rightDrawerState = rightDrawerState,
-                scope = scope,
-                selectedImageIndex = selectedImageIndex,
-                backPressedTime = backPressedTime,
-                onUpdateBackPressedTime = onUpdateBackPressedTime,
-                exitConfirmMsg = exitConfirmMsg,
+                onOpenSheet = onOpenSheet,
                 galleryRestored = galleryRestored,
                 onGalleryRestored = onGalleryRestored,
             )
