@@ -62,6 +62,8 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCK_PIN_HASH = stringPreferencesKey("lock_pin_hash")
         val LOCK_PIN_LENGTH = intPreferencesKey("lock_pin_length")
         val LOCK_FINGERPRINT = booleanPreferencesKey("lock_fingerprint")
+        val CACHE_SIZE_GB = intPreferencesKey("cache_size_gb")
+        val MEMORY_CACHE_SIZE_MB = intPreferencesKey("memory_cache_size_mb")
     }
 
     val nsfw: Flow<String> =
@@ -214,6 +216,16 @@ class UserPreferencesRepository(private val context: Context) {
             preferences[PreferencesKeys.AMOLED_MODE] ?: false
         }
 
+    val cacheSizeGb: Flow<Int> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.CACHE_SIZE_GB] ?: 2
+        }
+
+    val memoryCacheMb: Flow<Int> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.MEMORY_CACHE_SIZE_MB] ?: 512
+        }
+
     val onboardingCompleted: Flow<Boolean> =
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false
@@ -264,6 +276,8 @@ class UserPreferencesRepository(private val context: Context) {
             alwaysEnableHD = prefs[PreferencesKeys.ALWAYS_ENABLE_HD] ?: false,
             alwaysMuteVideo = prefs[PreferencesKeys.ALWAYS_MUTE_VIDEO] ?: false,
             feedVideoAutoplay = prefs[PreferencesKeys.FEED_VIDEO_AUTOPLAY] ?: false,
+            cacheSizeGb = prefs[PreferencesKeys.CACHE_SIZE_GB] ?: 2,
+            memoryCacheMb = prefs[PreferencesKeys.MEMORY_CACHE_SIZE_MB] ?: 512,
             feedScrollIndexImage = prefs[PreferencesKeys.FEED_SCROLL_INDEX_IMAGE] ?: 0,
             feedScrollOffsetImage = prefs[PreferencesKeys.FEED_SCROLL_OFFSET_IMAGE] ?: 0,
             feedScrollIndexVideo = prefs[PreferencesKeys.FEED_SCROLL_INDEX_VIDEO] ?: 0,
@@ -300,6 +314,8 @@ class UserPreferencesRepository(private val context: Context) {
             preferences[PreferencesKeys.ALWAYS_ENABLE_HD] = settings.alwaysEnableHD
             preferences[PreferencesKeys.ALWAYS_MUTE_VIDEO] = settings.alwaysMuteVideo
             preferences[PreferencesKeys.FEED_VIDEO_AUTOPLAY] = settings.feedVideoAutoplay
+            preferences[PreferencesKeys.CACHE_SIZE_GB] = settings.cacheSizeGb
+            preferences[PreferencesKeys.MEMORY_CACHE_SIZE_MB] = settings.memoryCacheMb
             preferences[PreferencesKeys.FEED_SCROLL_INDEX_IMAGE] = settings.feedScrollIndexImage
             preferences[PreferencesKeys.FEED_SCROLL_OFFSET_IMAGE] = settings.feedScrollOffsetImage
             preferences[PreferencesKeys.FEED_SCROLL_INDEX_VIDEO] = settings.feedScrollIndexVideo
@@ -516,6 +532,22 @@ class UserPreferencesRepository(private val context: Context) {
         Logger.d("Dibella_Prefs", "updateAmoledMode: $enabled")
 
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.AMOLED_MODE] = enabled }
+    }
+
+    suspend fun updateCacheSizeGb(sizeGb: Int) {
+        Logger.d("Dibella_Prefs", "updateCacheSizeGb: $sizeGb")
+
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CACHE_SIZE_GB] = sizeGb
+        }
+    }
+
+    suspend fun updateMemoryCacheMb(sizeMb: Int) {
+        Logger.d("Dibella_Prefs", "updateMemoryCacheMb: $sizeMb")
+
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MEMORY_CACHE_SIZE_MB] = sizeMb
+        }
     }
 
     suspend fun updateOnboardingCompleted(completed: Boolean) {

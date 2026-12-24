@@ -584,6 +584,14 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                                 onToggleAmoled = {
                                                     settingsViewModel.updateAmoledMode(it)
                                                 },
+                                                cacheLimitGb = settingsState.cacheLimitGb,
+                                                onUpdateCacheLimit = {
+                                                    settingsViewModel.updateCacheLimit(it)
+                                                },
+                                                memoryLimitMb = settingsState.memoryLimitMb,
+                                                onUpdateMemoryLimit = {
+                                                    settingsViewModel.updateMemoryLimit(it)
+                                                },
                                                 lockPinSet = settingsState.lockPinSet,
                                                 lockFingerprint = settingsState.lockFingerprint,
                                                 onSetLockPin = {

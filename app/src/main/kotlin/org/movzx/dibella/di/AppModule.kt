@@ -94,29 +94,19 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideImageLoader(
+    fun provideCacheSizedImageLoader(
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
+    ): org.movzx.dibella.util.CacheSizedImageLoader {
+        return org.movzx.dibella.util.CacheSizedImageLoader(context, okHttpClient)
+    }
+
+    @Provides
+    @Singleton
+    fun provideImageLoader(
+        cacheSizedImageLoader: org.movzx.dibella.util.CacheSizedImageLoader,
     ): coil3.ImageLoader {
-        return coil3.ImageLoader.Builder(context)
-            .components {
-                add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(okHttpClient))
-                add(coil3.video.VideoFrameDecoder.Factory())
-            }
-            .memoryCache {
-                coil3.memory.MemoryCache.Builder()
-                    .maxSizePercent(context, 0.25)
-                    .strongReferencesEnabled(true)
-                    .build()
-            }
-            .diskCache {
-                coil3.disk.DiskCache.Builder()
-                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
-                    .maxSizeBytes(10L * 1024 * 1024 * 1024)
-                    .build()
-            }
-            .crossfade(true)
-            .build()
+        return cacheSizedImageLoader
     }
 
     @Provides

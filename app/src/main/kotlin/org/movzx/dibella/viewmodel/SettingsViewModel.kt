@@ -5,14 +5,17 @@ import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.movzx.dibella.R
 import org.movzx.dibella.api.CivitaiInterceptor
 import org.movzx.dibella.data.BackupRepository
 import org.movzx.dibella.data.FavoritesRepository
 import org.movzx.dibella.data.GalleryRepository
 import org.movzx.dibella.data.UserPreferencesRepository
+import org.movzx.dibella.util.CacheSizedImageLoader
 import org.movzx.dibella.util.Logger
 
 @HiltViewModel
@@ -23,7 +26,7 @@ constructor(
     favoritesRepository: FavoritesRepository,
     galleryRepository: GalleryRepository,
     private val backupRepository: BackupRepository,
-    private val imageLoader: ImageLoader,
+    private val imageLoader: CacheSizedImageLoader,
     private val civitaiInterceptor: CivitaiInterceptor,
 ) : BaseViewModel(repository, favoritesRepository, galleryRepository) {
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -119,6 +122,19 @@ constructor(
                 _uiState.update { it.copy(amoledMode = amoledMode) }
             }
         }
+
+        viewModelScope.launch {
+            repository.cacheSizeGb
+                .combine(repository.memoryCacheMb) { diskGb, memoryMb -> diskGb to memoryMb }
+                .collect { (diskGb, memoryMb) ->
+                    _uiState.update {
+                        it.copy(cacheLimitGb = diskGb, memoryLimitMb = memoryMb)
+                    }
+
+                    withContext(Dispatchers.IO) { imageLoader.setCacheLimits(diskGb, memoryMb) }
+                    updateCacheSize()
+                }
+        }
     }
 
     override fun downloadImage(image: org.movzx.dibella.model.CivitaiImage) {}
@@ -176,6 +192,14 @@ constructor(
 
     fun updateAmoledMode(enabled: Boolean) {
         viewModelScope.launch { repository.updateAmoledMode(enabled) }
+    }
+
+    fun updateCacheLimit(sizeGb: Int) {
+        viewModelScope.launch { repository.updateCacheSizeGb(sizeGb) }
+    }
+
+    fun updateMemoryLimit(sizeMb: Int) {
+        viewModelScope.launch { repository.updateMemoryCacheMb(sizeMb) }
     }
 
     fun clearImageCache() {

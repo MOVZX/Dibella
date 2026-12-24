@@ -43,6 +43,10 @@ fun SettingsSheet(
     onFeedVideoAutoplay: (Boolean) -> Unit,
     amoledMode: Boolean = false,
     onToggleAmoled: (Boolean) -> Unit = {},
+    cacheLimitGb: Int = 2,
+    onUpdateCacheLimit: (Int) -> Unit = {},
+    memoryLimitMb: Int = 512,
+    onUpdateMemoryLimit: (Int) -> Unit = {},
     lockPinSet: Boolean = false,
     lockFingerprint: Boolean = false,
     onSetLockPin: (String) -> Unit = {},
@@ -432,6 +436,79 @@ fun SettingsSheet(
             title = stringResource(R.string.section_cache),
             icon = Icons.Outlined.Storage,
         ) {
+            Text(
+                stringResource(R.string.label_cache_size_limit),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(1, 2, 4, 8).forEach { sizeGb ->
+                    FilterChip(
+                        selected = cacheLimitGb == sizeGb,
+                        onClick = { onUpdateCacheLimit(sizeGb) },
+                        label = {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("$sizeGb GB", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorResource(R.color.primary),
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                    )
+                }
+            }
+
+            Text(
+                stringResource(R.string.label_memory_cache_limit),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                        512 to "512 MB",
+                        1024 to "1 GB",
+                        2048 to "2 GB",
+                        4096 to "4 GB",
+                    )
+                    .forEach { (sizeMb, label) ->
+                        FilterChip(
+                            selected = memoryLimitMb == sizeMb,
+                            onClick = { onUpdateMemoryLimit(sizeMb) },
+                            label = {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        label,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colorResource(R.color.primary),
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                        )
+                    }
+            }
+
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = MaterialTheme.shapes.small,

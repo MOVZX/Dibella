@@ -18,6 +18,8 @@ data class AppSettingsBackup(
     val alwaysEnableHD: Boolean = false,
     val alwaysMuteVideo: Boolean = false,
     val feedVideoAutoplay: Boolean = false,
+    val cacheSizeGb: Int = 2,
+    val memoryCacheMb: Int = 512,
     val feedScrollIndexImage: Int = 0,
     val feedScrollOffsetImage: Int = 0,
     val feedScrollIndexVideo: Int = 0,
