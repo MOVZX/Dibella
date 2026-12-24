@@ -43,6 +43,7 @@ constructor(
     private var loadingJob: Job? = null
     private var isFirstSettingsLoad = true
     private var isJumping = false
+    private var feedInitialized = false
 
     init {
         viewModelScope.launch {
@@ -145,6 +146,7 @@ constructor(
             }
 
             if (_uiState.value.images.isEmpty()) loadImages(isNew = true)
+            feedInitialized = true
         }
 
         viewModelScope.launch {
@@ -165,7 +167,8 @@ constructor(
 
         super.setActiveRoute(route)
 
-        if (route == "feed" && wasInactive) if (_uiState.value.images.isEmpty()) refresh()
+        if (route == "feed" && wasInactive && feedInitialized)
+            if (_uiState.value.images.isEmpty()) refresh()
     }
 
     fun refresh() {
@@ -175,8 +178,6 @@ constructor(
                 hasMore = false,
                 isLoading = true,
                 isRefreshing = true,
-                scrollIndex = 0,
-                scrollOffset = 0,
                 isRestored = false,
             )
         }
@@ -195,7 +196,6 @@ constructor(
 
         viewModelScope.launch {
             feedRepository.clearCache(currentType)
-            repository.updateScrollPosition(currentType, 0, 0)
             repository.updateNextCursor(currentType, null)
             loadImages(isNew = true)
         }
