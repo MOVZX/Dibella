@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Base URL backend proxy. Default ke domain produksi; build dengan
+// -PdibellaBackendBase=http://<lan>:8080 untuk uji di LAN/localhost.
+val backendBase =
+    providers.gradleProperty("dibellaBackendBase").orElse("https://dibella.blackmarch.net").get()
+
 android {
     namespace = "org.movzx.dibella"
     compileSdk = 36
@@ -16,6 +21,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBase\"")
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -60,7 +67,10 @@ android {
 
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }

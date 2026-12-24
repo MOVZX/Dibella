@@ -21,7 +21,7 @@ class GenerationMetaLeniencyTest {
            "type":"image","hash":"x","baseModel":"SD 1.5",
            "meta":{"Model":"RealVisXL V5.0","prompt":"a cat","steps":30,"seed":1,
                    "Size":"1024x1024","Version":"1.10.1","hashes":{"sha256":"ab"},
-                   "cfgScale":7,"clipSkip":2,"workflow":"{\\"nodes\\":[]}",
+                   "cfgScale":7,"clipSkip":2,"workflow":"{\"nodes\":[]}",
                    "extra":{"anything":true},"sourceImage":{"id":5},
                    "Lora_0 Model name":"detail.safetensors"}},
           {"id":2,"url":"https://image.civitai.com/a/2.png","width":8,"height":8,"nsfw":false,
@@ -67,14 +67,14 @@ class GenerationMetaLeniencyTest {
     }
 
     @Test
-    fun `numeric metadata written as strings reads as null instead of dropping the page`() {
+    fun `numeric metadata written as strings is coerced without dropping the page`() {
         val items = adapter.fromJson(payload)!!.items
         val meta = items[4].meta!!
 
         assertEquals("Animagine XL", meta.Model)
-        assertNull(meta.cfgScale)
-        assertNull(meta.steps)
-        assertNull(meta.seed)
+        assertEquals(7f, meta.cfgScale)
+        assertEquals(28, meta.steps)
+        assertEquals(1234L, meta.seed)
     }
 
     @Test

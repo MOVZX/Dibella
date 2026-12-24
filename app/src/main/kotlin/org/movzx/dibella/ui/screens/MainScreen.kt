@@ -258,6 +258,7 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
 
     CompositionLocalProvider(
         LocalVideoPlayerManager provides videoPlayerManager,
+        LocalDibellaApiKey provides settingsState.apiKey,
     ) {
         val sidebarColor =
             if (settingsState.amoledMode) androidx.compose.ui.graphics.Color.Black

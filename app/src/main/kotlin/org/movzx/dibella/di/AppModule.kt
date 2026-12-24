@@ -14,6 +14,7 @@ import javax.inject.Named
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
+import org.movzx.dibella.BuildConfig
 import org.movzx.dibella.api.CivitaiApi
 import org.movzx.dibella.api.CivitaiSearchApi
 import org.movzx.dibella.data.AppDatabase
@@ -59,7 +60,7 @@ object AppModule {
     @Named("default")
     fun provideRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("https://civitai.com/api/v1/")
+            .baseUrl("${BuildConfig.BACKEND_BASE_URL}/api/v1/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
@@ -79,7 +80,7 @@ object AppModule {
         moshi: Moshi,
     ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("https://civitai.red/api/")
+            .baseUrl("${BuildConfig.BACKEND_BASE_URL}/api/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

@@ -29,6 +29,9 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
+/** Current client->backend API key, used to authenticate video requests. */
+val LocalDibellaApiKey = compositionLocalOf { "" }
+
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
@@ -152,13 +155,19 @@ private fun ExoVideoPlayer(
     val manager = LocalVideoPlayerManager.current
     val currentIsPlaying by rememberUpdatedState(isPlaying)
 
+    val apiKey = LocalDibellaApiKey.current
     val dataSourceFactory =
-        remember(url) {
+        remember(url, apiKey) {
             val httpFactory =
                 androidx.media3.datasource.DefaultHttpDataSource.Factory().apply {
                     setUserAgent(
                         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
                     )
+                    if (apiKey.isNotBlank()) {
+                        setDefaultRequestProperties(
+                            mapOf("Authorization" to "Bearer $apiKey")
+                        )
+                    }
                 }
 
             androidx.media3.datasource.DefaultDataSource.Factory(context, httpFactory)

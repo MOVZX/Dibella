@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.movzx.dibella.BuildConfig
 
 class CivitaiUrlBuilderTest {
     @Before
@@ -39,7 +40,7 @@ class CivitaiUrlBuilderTest {
     @Test
     fun testCompressUrl() {
         val original =
-            "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg"
+            "${BuildConfig.BACKEND_BASE_URL}/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg"
 
         val compressed = CivitaiUrlBuilder.compressUrl(original)
 

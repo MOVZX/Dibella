@@ -1,9 +1,10 @@
 package org.movzx.dibella.util
 
 import androidx.core.net.toUri
+import org.movzx.dibella.BuildConfig
 
 object CivitaiUrlBuilder {
-    private const val URL_PREFIX = "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/"
+    private val URL_PREFIX = BuildConfig.BACKEND_BASE_URL + "/xG1nkqKTMzGDvpLrqFT7WA/"
     private val WIDTH_REGEX = Regex("/width=\\d+/")
 
     private val UUID_REGEX =
@@ -23,8 +24,14 @@ object CivitaiUrlBuilder {
     fun isCivitaiMediaUrl(url: String): Boolean {
         val lowerUrl = url.lowercase()
 
-        return (lowerUrl.contains("image.civitai.com") ||
-            lowerUrl.contains("image-b2.civitai.com")) && !lowerUrl.contains("/api/")
+        if (lowerUrl.contains("/api/")) return false
+
+        // Host asli CDN atau host backend proxy; yang menentukan adalah path
+        // media Civitai-nya, karena backend mempertahankan path apa adanya.
+        return lowerUrl.contains("image.civitai.com") ||
+            lowerUrl.contains("image-b2.civitai.com") ||
+            lowerUrl.contains("/xg1nkqktmzgdvplrqft7wa/") ||
+            lowerUrl.contains("/file/civitai-media-cache/")
     }
 
     fun expandUrl(compressed: String, type: String?): String {

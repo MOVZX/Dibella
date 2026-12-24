@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+mkdir -p bin
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/dibella ./cmd/dibella
+echo "built bin/dibella (static, stripped)"

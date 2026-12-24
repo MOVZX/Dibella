@@ -1,0 +1,33 @@
+# Konfigurasi dibella-backend.
+# Variabel environment menimpa nilai di file ini.
+
+# Kunci API Civitai.
+api_key = ""
+
+# Kunci untuk client ke backend. Client mengirim kunci ini sebagai header Authorization.
+# Jika nilai ini kosong, akses terbuka tanpa kunci.
+client_api_key = ""
+
+# Base URL yang dipakai client untuk mengambil media.
+public_base = "https://dibella.blackmarch.net"
+
+# Port backend.
+port = 8080
+
+# Folder cache media di disk. SQLite tersimpan di folder ini sebagai meta.db.
+cache_dir = "/data/hdd/dibella"
+
+# Lokasi SQLite terpisah dari cache_dir.
+# sqlite_path = "/data/hdd/dibella/meta.db"
+
+# Base URL upstream Civitai.
+# upstream = "https://civitai.red"
+
+# Berkas log. Log juga tercetak ke console.
+log_file = "/var/log/dibella.log"
+
+# Jumlah hari log disimpan. Log yang lebih lama dihapus otomatis.
+log_retention = 30
+
+# Jumlah fetch upstream dan CDN yang berjalan bersamaan.
+outbound_cap = 128

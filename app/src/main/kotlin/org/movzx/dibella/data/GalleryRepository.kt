@@ -28,6 +28,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.buffer
 import okio.source
+import org.movzx.dibella.BuildConfig
 import org.movzx.dibella.model.CivitaiImage
 import org.movzx.dibella.util.CivitaiUrlBuilder
 import org.movzx.dibella.util.DuplicateDetector
@@ -279,15 +280,15 @@ constructor(
                 if (isVideo) {
                     if (uuid != null) {
                         urlsToTry.add(
-                            "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/$uuid/original=true/$uuid.mp4"
+                            "${BuildConfig.BACKEND_BASE_URL}/xG1nkqKTMzGDvpLrqFT7WA/$uuid/original=true/$uuid.mp4"
                         )
 
                         urlsToTry.add(
-                            "https://image-b2.civitai.com/file/civitai-media-cache/$uuid/original"
+                            "${BuildConfig.BACKEND_BASE_URL}/file/civitai-media-cache/$uuid/original"
                         )
 
                         urlsToTry.add(
-                            "https://image-b2.civitai.com/file/civitai-media-cache/$uuid/default"
+                            "${BuildConfig.BACKEND_BASE_URL}/file/civitai-media-cache/$uuid/default"
                         )
                     } else {
                         urlsToTry.add(CivitaiUrlBuilder.getVideoOriginalUrl(expanded))

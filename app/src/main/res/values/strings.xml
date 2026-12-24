@@ -59,7 +59,7 @@
     <string name="btn_select_all">Select All</string>
 
     <!-- Formats, Labels & Placeholders -->
-    <string name="label_api_key">Civitai API Key</string>
+    <string name="label_api_key">Dibella API Key</string>
     <string name="label_gallery_location">Gallery Location</string>
     <string name="label_favorite_location">Favorite Location</string>
     <string name="label_debug_logging">Debug Logging</string>
