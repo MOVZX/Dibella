@@ -171,20 +171,12 @@ constructor(
                     SearchState(st.query, st.type, st.sort, st.gridColumns, st.pageLimit, bm)
                 }
                 .collect { state ->
-                    if (state.query.isBlank()) return@collect
-
-                    val prevQuery = _uiState.value.query
-
-                    if (prevQuery.isBlank()) return@collect
-
-                    val queryChanged = state.query != prevQuery
                     val typeChanged = state.type != _uiState.value.type
                     val sortChanged = state.sort != _uiState.value.sort
                     val baseModelChanged = state.baseModel != _uiState.value.baseModel
 
                     _uiState.update {
                         it.copy(
-                            query = state.query,
                             type = state.type,
                             sort = state.sort,
                             baseModel = state.baseModel,
@@ -195,7 +187,7 @@ constructor(
 
                     pageSize = state.pageLimit
 
-                    if (!isJumping && (queryChanged || typeChanged || sortChanged || baseModelChanged)) {
+                    if (!isJumping && (typeChanged || sortChanged || baseModelChanged)) {
                         currentOffset = 0
                         currentPageStartOffset = 0
                         videoCursor = null
@@ -340,8 +332,6 @@ constructor(
         if (forceNew) {
             currentOffset = startOffset ?: 0
             videoCursor = null
-
-            _uiState.update { it.copy(results = emptyList(), hasMore = false) }
         }
 
         val currentQuery = _uiState.value.query
@@ -350,7 +340,7 @@ constructor(
         if (shouldStartNew) {
             currentOffset = startOffset ?: 0
 
-            _uiState.update { it.copy(query = query, results = emptyList(), hasMore = false) }
+            _uiState.update { it.copy(query = query) }
             viewModelScope.launch {
                 preferencesRepository.updateSearchQuery(query)
 
