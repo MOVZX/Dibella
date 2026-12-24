@@ -1,6 +1,7 @@
 package org.movzx.dibella.ui.components
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -22,10 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import coil3.ImageLoader
@@ -870,11 +874,13 @@ fun FullScreenImage(
                                 value =
                                     generationInfo.prompt?.takeIf { it.isNotBlank() }
                                         ?: stringResource(R.string.info_none),
+                                copyable = true,
                             )
 
                             OptionalInfoRow(
                                 stringResource(R.string.info_negative_prompt),
                                 generationInfo.negativePrompt,
+                                copyable = true,
                             )
                             OptionalInfoRow(
                                 stringResource(R.string.info_resources),
@@ -915,25 +921,50 @@ fun FullScreenImage(
 }
 
 @Composable
-private fun OptionalInfoRow(label: String, value: String?) {
+private fun OptionalInfoRow(label: String, value: String?, copyable: Boolean = false) {
     if (!value.isNullOrBlank()) {
-        InfoRow(label = label, value = value)
+        InfoRow(label = label, value = value, copyable = copyable)
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(label: String, value: String, copyable: Boolean = false) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = colorResource(R.color.primary),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = colorResource(R.color.primary),
+            )
+
+            if (copyable) {
+                IconButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(value))
+                        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = "Copy",
+                        tint = colorResource(R.color.primary),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
 
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = androidx.compose.ui.res.colorResource(R.color.pure_white),
+            color = colorResource(R.color.pure_white),
         )
     }
 }
