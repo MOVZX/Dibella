@@ -60,6 +60,7 @@ fun SettingsSheet(
     var showHDDialog by remember { mutableStateOf(false) }
     var showClearCacheConfirm by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
+    var showRemovePinConfirm by remember { mutableStateOf(false) }
 
     if (showAutoplayDialog) {
         ConfirmationDialog(
@@ -234,7 +235,7 @@ fun SettingsSheet(
 
             if (lockPinSet) {
                 OutlinedButton(
-                    onClick = { onSetLockPin("") },
+                    onClick = { showRemovePinConfirm = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.label_remove_pin))
@@ -248,9 +249,36 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.label_use_fingerprint),
                     modifier = Modifier.weight(1f),
+                    color =
+                        if (lockPinSet) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Switch(checked = lockFingerprint, onCheckedChange = onSetLockFingerprint)
+                Switch(
+                    checked = lockPinSet && lockFingerprint,
+                    onCheckedChange = onSetLockFingerprint,
+                    enabled = lockPinSet,
+                )
             }
+
+            if (!lockPinSet) {
+                Text(
+                    stringResource(R.string.label_fingerprint_requires_pin),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (showRemovePinConfirm) {
+            ConfirmationDialog(
+                title = stringResource(R.string.dialog_remove_pin_title),
+                message = stringResource(R.string.dialog_remove_pin_msg),
+                onConfirm = {
+                    onSetLockPin("")
+                    showRemovePinConfirm = false
+                },
+                onDismiss = { showRemovePinConfirm = false },
+            )
         }
 
         if (showSetPin) {

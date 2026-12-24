@@ -1,43 +1,35 @@
 package org.movzx.dibella.ui.components
 
+import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.delay
 import org.movzx.dibella.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -59,15 +51,49 @@ fun LockScreen(
 ) {
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var biometricMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
 
-    val time = remember { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) }
-    val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    LaunchedEffect(fingerprintEnabled) {
-        if (fingerprintEnabled) promptFingerprint(context, onUnlock)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500L)
+            nowMs = System.currentTimeMillis()
+        }
     }
+
+    val time = remember(nowMs) { timeFormat.format(Date(nowMs)) }
+    val date = remember(nowMs) { dateFormat.format(Date(nowMs)) }
+
+    val launchBiometric: () -> Unit = {
+        biometricMessage = null
+
+        promptFingerprint(
+            context = context,
+            onSuccess = onUnlock,
+            onFailed = {
+                biometricMessage = context.getString(R.string.lock_fingerprint_failed)
+            },
+            onError = { errorCode, _ ->
+                biometricMessage =
+                    when (errorCode) {
+                        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+                        BiometricPrompt.ERROR_USER_CANCELED,
+                        BiometricPrompt.ERROR_CANCELED ->
+                            context.getString(R.string.lock_fingerprint_cancelled)
+                        else -> context.getString(R.string.lock_fingerprint_error)
+                    }
+            },
+        )
+    }
+
+    BackHandler(onBack = {})
+
+    LaunchedEffect(fingerprintEnabled) { if (fingerprintEnabled) launchBiometric() }
 
     LaunchedEffect(pin, pinLength) {
         if (pinLength > 0 && pin.length == pinLength) {
@@ -79,105 +105,97 @@ fun LockScreen(
         }
     }
 
-    Column(
-        modifier =
-            Modifier.fillMaxSize()
-                .background(
-                    Brush.verticalGradient(listOf(colors.surface, colors.background))
-                )
-                .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.weight(0.6f))
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val metrics = pinPadMetrics(maxWidth, maxHeight, headerHeight = 152.dp)
 
-        Text(
-            text = time,
-            style = MaterialTheme.typography.displayLarge,
-            color = colors.onBackground,
-        )
-        Text(
-            text = date,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.weight(0.4f))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            repeat(pinLength.coerceAtLeast(1)) { index ->
-                Box(
-                    modifier =
-                        Modifier.size(12.dp)
-                            .background(
-                                color =
-                                    if (index < pin.length) colors.primary else colors.outlineVariant,
-                                shape = CircleShape,
-                            ),
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier.height(24.dp).padding(top = 8.dp),
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(colors.surface, colors.background)))
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (wrong) {
-                Text(text = stringResource(R.string.lock_wrong_pin), color = colors.error)
-            }
-        }
+            Spacer(Modifier.height(metrics.leftover * 0.375f))
 
-        Spacer(Modifier.height(24.dp))
+            Text(
+                text = time,
+                style = MaterialTheme.typography.displayLarge,
+                color = colors.onBackground,
+            )
+            Text(
+                text = date,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurfaceVariant,
+            )
 
-        listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9')).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                row.forEach { digit ->
-                    KeypadKey(label = digit.toString()) {
-                        if (pin.length < pinLength) {
-                            pin += digit
-                            wrong = false
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-        }
+            Spacer(Modifier.height(metrics.leftover * 0.25f))
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (fingerprintEnabled) {
-                Box(
-                    modifier =
-                        Modifier.size(72.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant)
-                            .clickable { promptFingerprint(context, onUnlock) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Fingerprint,
-                        contentDescription = stringResource(R.string.lock_fingerprint),
-                        tint = colors.secondary,
-                        modifier = Modifier.size(28.dp),
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                repeat(pinLength.coerceAtLeast(1)) { index ->
+                    Box(
+                        modifier =
+                            Modifier.size(12.dp)
+                                .background(
+                                    color =
+                                        if (index < pin.length) colors.primary
+                                        else colors.outlineVariant,
+                                    shape = CircleShape,
+                                ),
                     )
                 }
-            } else {
-                Spacer(Modifier.size(72.dp))
             }
-            KeypadKey(label = "0") {
-                if (pin.length < pinLength) {
-                    pin += '0'
-                    wrong = false
+
+            val errorText =
+                if (wrong) stringResource(R.string.lock_wrong_pin) else biometricMessage
+
+            Box(modifier = Modifier.height(40.dp), contentAlignment = Alignment.Center) {
+                if (errorText != null) {
+                    Text(text = errorText, color = colors.error)
                 }
             }
-            KeypadKey(icon = Icons.AutoMirrored.Filled.Backspace) {
-                pin = pin.dropLast(1)
-                wrong = false
-            }
-        }
 
-        Spacer(Modifier.weight(0.6f))
+            Spacer(Modifier.height(24.dp))
+
+            PinKeypad(
+                metrics = metrics,
+                bottomLeading = {
+                    if (fingerprintEnabled) {
+                        Box(
+                            modifier =
+                                Modifier.size(metrics.keySize)
+                                    .clip(CircleShape)
+                                    .background(colors.surfaceVariant)
+                                    .clickable { launchBiometric() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Fingerprint,
+                                contentDescription = stringResource(R.string.lock_fingerprint),
+                                tint = colorResource(R.color.primary),
+                                modifier = Modifier.size(metrics.keySize * 0.39f),
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.size(metrics.keySize))
+                    }
+                },
+                onDigit = { digit ->
+                    if (pin.length < pinLength) {
+                        pin += digit
+                        wrong = false
+                        biometricMessage = null
+                    }
+                },
+                onBackspace = {
+                    pin = pin.dropLast(1)
+                    wrong = false
+                    biometricMessage = null
+                },
+            )
+
+            Spacer(Modifier.height(metrics.leftover * 0.375f))
+        }
     }
 }
 
@@ -212,95 +230,148 @@ fun SetPinDialog(onDismiss: () -> Unit, onSetPin: (String) -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(colors.surface, colors.background)))
-                    .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(0.5f))
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val metrics = pinPadMetrics(maxWidth, maxHeight, headerHeight = 124.dp)
 
-            Text(
-                text =
-                    stringResource(
-                        if (first == null) R.string.lock_set_title else R.string.lock_confirm_title
-                    ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onBackground,
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                repeat(4) { index ->
-                    Box(
-                        modifier =
-                            Modifier.size(12.dp)
-                                .background(
-                                    color =
-                                        if (index < pin.length) colors.primary
-                                        else colors.outlineVariant,
-                                    shape = CircleShape,
-                                ),
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier.height(24.dp).padding(top = 8.dp),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(listOf(colors.surface, colors.background))
+                        )
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (wrong) {
-                    Text(text = stringResource(R.string.lock_mismatch), color = colors.error)
+                Spacer(Modifier.height(metrics.leftover * 0.5f))
+
+                Text(
+                    text =
+                        stringResource(
+                            if (first == null) R.string.lock_set_title
+                            else R.string.lock_confirm_title
+                        ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground,
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    repeat(4) { index ->
+                        Box(
+                            modifier =
+                                Modifier.size(12.dp)
+                                    .background(
+                                        color =
+                                            if (index < pin.length) colors.primary
+                                            else colors.outlineVariant,
+                                        shape = CircleShape,
+                                    ),
+                        )
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(24.dp))
+                Box(modifier = Modifier.height(40.dp), contentAlignment = Alignment.Center) {
+                    if (wrong) {
+                        Text(text = stringResource(R.string.lock_mismatch), color = colors.error)
+                    }
+                }
 
-            listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9')).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    row.forEach { digit ->
-                        KeypadKey(label = digit.toString()) {
-                            if (pin.length < 4) {
-                                pin += digit
-                                wrong = false
-                            }
+                Spacer(Modifier.height(24.dp))
+
+                PinKeypad(
+                    metrics = metrics,
+                    bottomLeading = { Spacer(Modifier.size(metrics.keySize)) },
+                    onDigit = { digit ->
+                        if (pin.length < 4) {
+                            pin += digit
+                            wrong = false
                         }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.size(72.dp))
-                KeypadKey(label = "0") {
-                    if (pin.length < 4) {
-                        pin += '0'
+                    },
+                    onBackspace = {
+                        pin = pin.dropLast(1)
                         wrong = false
-                    }
-                }
-                KeypadKey(icon = Icons.AutoMirrored.Filled.Backspace) {
-                    pin = pin.dropLast(1)
-                    wrong = false
-                }
-            }
+                    },
+                )
 
-            Spacer(Modifier.weight(0.5f))
+                Spacer(Modifier.height(metrics.leftover * 0.5f))
+            }
         }
     }
 }
 
+private data class PinPadMetrics(
+    val keySize: Dp,
+    val keyGap: Dp,
+    val rowGap: Dp,
+    val leftover: Dp,
+)
+
+private fun pinPadMetrics(maxWidth: Dp, maxHeight: Dp, headerHeight: Dp): PinPadMetrics {
+    val availableWidth = (maxWidth.value - 48f).coerceAtLeast(0f)
+    val availableHeight = (maxHeight.value - 48f).coerceAtLeast(0f)
+    val widthScale = if (availableWidth > 0f) availableWidth / 272f else 0f
+    val heightScale =
+        if (availableHeight > headerHeight.value) {
+            (availableHeight - headerHeight.value) / 348f
+        } else 0f
+    val scale = minOf(1f, widthScale, heightScale).coerceAtLeast(0.45f)
+    val keySize = (72f * scale).dp
+    val keyGap = (28f * scale).dp
+    val rowGap = (20f * scale).dp
+    val fixedHeight = headerHeight.value + 4f * keySize.value + 3f * rowGap.value
+    val leftover = (availableHeight - fixedHeight).coerceAtLeast(0f).dp
+
+    return PinPadMetrics(keySize = keySize, keyGap = keyGap, rowGap = rowGap, leftover = leftover)
+}
+
 @Composable
-private fun KeypadKey(label: String? = null, icon: ImageVector? = null, onClick: () -> Unit) {
+private fun PinKeypad(
+    metrics: PinPadMetrics,
+    bottomLeading: @Composable () -> Unit,
+    onDigit: (Char) -> Unit,
+    onBackspace: () -> Unit,
+) {
+    val digitRows =
+        listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
+
+    digitRows.forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(metrics.keyGap)) {
+            row.forEach { digit ->
+                KeypadKey(size = metrics.keySize, label = digit.toString()) { onDigit(digit) }
+            }
+        }
+        Spacer(Modifier.height(metrics.rowGap))
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        bottomLeading()
+        KeypadKey(size = metrics.keySize, label = "0") { onDigit('0') }
+        KeypadKey(
+            size = metrics.keySize,
+            icon = Icons.AutoMirrored.Filled.Backspace,
+            iconContentDescription = stringResource(R.string.lock_backspace),
+        ) { onBackspace() }
+    }
+}
+
+@Composable
+private fun KeypadKey(
+    size: Dp,
+    label: String? = null,
+    icon: ImageVector? = null,
+    iconContentDescription: String? = null,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
 
     Box(
         modifier =
-            Modifier.size(72.dp)
+            Modifier.size(size)
                 .clip(CircleShape)
                 .background(colors.surfaceVariant)
                 .clickable(onClick = onClick),
@@ -309,9 +380,9 @@ private fun KeypadKey(label: String? = null, icon: ImageVector? = null, onClick:
         if (icon != null) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
+                contentDescription = iconContentDescription,
                 tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(size * 0.39f),
             )
         } else {
             Text(
@@ -324,7 +395,12 @@ private fun KeypadKey(label: String? = null, icon: ImageVector? = null, onClick:
     }
 }
 
-private fun promptFingerprint(context: android.content.Context, onSuccess: () -> Unit) {
+private fun promptFingerprint(
+    context: Context,
+    onSuccess: () -> Unit,
+    onFailed: () -> Unit = {},
+    onError: (Int, String) -> Unit = { _, _ -> },
+) {
     val activity = context as? FragmentActivity ?: return
 
     val prompt =
@@ -332,16 +408,27 @@ private fun promptFingerprint(context: android.content.Context, onSuccess: () ->
             activity,
             ContextCompat.getMainExecutor(activity),
             object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                override fun onAuthenticationSucceeded(
+                    result: BiometricPrompt.AuthenticationResult
+                ) {
                     onSuccess()
+                }
+
+                override fun onAuthenticationFailed() {
+                    onFailed()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    onError(errorCode, errString.toString())
                 }
             },
         )
 
     val info =
         BiometricPrompt.PromptInfo.Builder()
-            .setTitle(activity.getString(R.string.lock_fingerprint))
-            .setNegativeButtonText("Cancel")
+            .setTitle(activity.getString(R.string.lock_biometric_title))
+            .setSubtitle(activity.getString(R.string.lock_biometric_subtitle))
+            .setNegativeButtonText(activity.getString(R.string.btn_cancel))
             .build()
 
     prompt.authenticate(info)

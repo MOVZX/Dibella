@@ -154,7 +154,9 @@ constructor(
         viewModelScope.launch {
             repository.updateLockPin(pin)
             if (pin.isBlank()) repository.updateLockFingerprint(false)
-            sendMessage(R.string.msg_pin_saved)
+            sendMessage(
+                if (pin.isBlank()) R.string.msg_pin_removed else R.string.msg_pin_saved
+            )
         }
     }
 

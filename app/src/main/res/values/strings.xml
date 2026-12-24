@@ -232,10 +232,20 @@
     <string name="lock_unlock">Unlock</string>
     <string name="lock_wrong_pin">Wrong PIN</string>
     <string name="lock_fingerprint">Fingerprint</string>
+    <string name="lock_backspace">Delete digit</string>
+    <string name="lock_biometric_title">Unlock Dibella</string>
+    <string name="lock_biometric_subtitle">Confirm with your fingerprint</string>
+    <string name="lock_fingerprint_failed">Fingerprint not recognized</string>
+    <string name="lock_fingerprint_cancelled">Fingerprint cancelled</string>
+    <string name="lock_fingerprint_error">Fingerprint unavailable</string>
+    <string name="dialog_remove_pin_title">Remove PIN</string>
+    <string name="dialog_remove_pin_msg">Remove the PIN lock? Fingerprint unlock will also be disabled.</string>
+    <string name="msg_pin_removed">PIN lock removed. Fingerprint disabled.</string>
     <string name="section_lock">Lock</string>
     <string name="label_set_pin">Set PIN</string>
     <string name="btn_save_pin">Save PIN</string>
     <string name="label_use_fingerprint">Use fingerprint</string>
+    <string name="label_fingerprint_requires_pin">Set a PIN first to use fingerprint</string>
     <string name="info_open">Info</string>
 
 </resources>
