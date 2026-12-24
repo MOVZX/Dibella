@@ -415,6 +415,12 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                         alwaysMuteVideo = settingsState.alwaysMuteVideo,
                                         feedVideoAutoplay = settingsState.feedVideoAutoplay,
                                         amoledMode = settingsState.amoledMode,
+                                        lockPinSet = settingsState.lockPinSet,
+                                        lockFingerprint = settingsState.lockFingerprint,
+                                        onSetLockPin = { settingsViewModel.setLockPin(it) },
+                                        onSetLockFingerprint = {
+                                            settingsViewModel.setLockFingerprint(it)
+                                        },
                                         onDismiss = { scope.launch { rightDrawerState.close() } },
                                         onClearCache = { settingsViewModel.clearImageCache() },
                                         onSaveApiKey = { settingsViewModel.updateApiKey(it) },

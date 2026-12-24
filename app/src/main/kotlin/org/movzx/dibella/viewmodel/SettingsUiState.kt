@@ -13,4 +13,6 @@ data class SettingsUiState(
     val alwaysMuteVideo: Boolean = false,
     val feedVideoAutoplay: Boolean = false,
     val amoledMode: Boolean = false,
+    val lockPinSet: Boolean = false,
+    val lockFingerprint: Boolean = false,
 )

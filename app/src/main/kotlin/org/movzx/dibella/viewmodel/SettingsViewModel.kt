@@ -85,6 +85,18 @@ constructor(
         }
 
         viewModelScope.launch {
+            repository.lockPinHash.collect { hash ->
+                _uiState.update { it.copy(lockPinSet = hash != null) }
+            }
+        }
+
+        viewModelScope.launch {
+            repository.lockFingerprint.collect { fp ->
+                _uiState.update { it.copy(lockFingerprint = fp) }
+            }
+        }
+
+        viewModelScope.launch {
             repository.alwaysEnableHD.collect { alwaysEnableHD ->
                 _uiState.update { it.copy(alwaysEnableHD = alwaysEnableHD) }
             }
@@ -120,6 +132,18 @@ constructor(
             repository.updateApiKey(key)
             sendMessage(R.string.msg_api_key_saved)
         }
+    }
+
+    fun setLockPin(pin: String) {
+        viewModelScope.launch {
+            repository.updateLockPin(pin)
+            if (pin.isBlank()) repository.updateLockFingerprint(false)
+            sendMessage(R.string.msg_pin_saved)
+        }
+    }
+
+    fun setLockFingerprint(enabled: Boolean) {
+        viewModelScope.launch { repository.updateLockFingerprint(enabled) }
     }
 
     fun updateDownloadPath(path: String?) {

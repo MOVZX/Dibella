@@ -20,8 +20,10 @@ import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.movzx.dibella.data.UserPreferencesRepository
+import org.movzx.dibella.ui.components.LockScreen
 import org.movzx.dibella.ui.screens.MainScreen
 import org.movzx.dibella.ui.screens.OnboardingScreen
 import org.movzx.dibella.ui.theme.DibellaTheme
@@ -71,6 +73,9 @@ class MainActivity : FragmentActivity() {
     private val _permissionsGranted = mutableStateOf(false)
     private val _showOnboarding = mutableStateOf(false)
     private val _shortcutRoute = mutableStateOf<String?>(null)
+    private val _locked = mutableStateOf(false)
+    private var fingerprintEnabled by mutableStateOf(false)
+    private var pinLength by mutableStateOf(4)
 
     val permissionsGranted: State<Boolean>
         get() = _permissionsGranted
@@ -99,6 +104,24 @@ class MainActivity : FragmentActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            preferencesRepository.lockPinLength.collect { len ->
+                if (len > 0) pinLength = len
+            }
+        }
+
+        lifecycleScope.launch {
+            preferencesRepository.lockFingerprint.collect { fingerprintEnabled = it }
+        }
+
+        lifecycleScope.launch {
+            if (
+                preferencesRepository.lockPinHash.first() != null &&
+                    LockPrefs.isLocked(this@MainActivity)
+            )
+                _locked.value = true
+        }
+
         setContent {
             DibellaTheme {
                 if (_permissionsGranted.value) {
@@ -113,7 +136,19 @@ class MainActivity : FragmentActivity() {
                             },
                         )
                     } else {
-                        MainScreen(imageLoader, shortcutRoute)
+                        if (_locked.value) {
+                            LockScreen(
+                                fingerprintEnabled = fingerprintEnabled,
+                                pinLength = pinLength,
+                                onVerify = { pin -> preferencesRepository.verifyPin(pin) },
+                                onUnlock = {
+                                    _locked.value = false
+                                    LockPrefs.setLocked(this, false)
+                                },
+                            )
+                        } else {
+                            MainScreen(imageLoader, shortcutRoute)
+                        }
                     }
                 } else
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -127,6 +162,23 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
 
         handleShortcutIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            if (preferencesRepository.lockPinHash.first() != null) {
+                startLockWatch()
+                if (LockPrefs.isLocked(this@MainActivity)) _locked.value = true
+            }
+        }
+    }
+
+    private fun startLockWatch() {
+        try {
+            startForegroundService(Intent(this, LockWatchService::class.java))
+        } catch (e: Exception) {
+        }
     }
 
     private fun handleShortcutIntent(intent: Intent?) {

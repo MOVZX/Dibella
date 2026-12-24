@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
+import org.movzx.dibella.LockPrefs
 import org.movzx.dibella.model.AppSettingsBackup
 import org.movzx.dibella.util.Logger
 
@@ -58,10 +59,26 @@ class UserPreferencesRepository(private val context: Context) {
         val SEARCH_SCROLL_OFFSET = intPreferencesKey("search_scroll_offset")
         val SEARCH_HISTORY_COUNT = intPreferencesKey("search_history_count")
         val SEARCH_OFFSET = intPreferencesKey("search_offset")
+        val LOCK_PIN_HASH = stringPreferencesKey("lock_pin_hash")
+        val LOCK_PIN_LENGTH = intPreferencesKey("lock_pin_length")
+        val LOCK_FINGERPRINT = booleanPreferencesKey("lock_fingerprint")
     }
 
     val nsfw: Flow<String> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.NSFW] ?: "None" }
+
+    val lockPinHash: Flow<String?> =
+        context.dataStore.data.map { preferences -> preferences[PreferencesKeys.LOCK_PIN_HASH] }
+
+    val lockPinLength: Flow<Int> =
+        context.dataStore.data.map { preferences -> preferences[PreferencesKeys.LOCK_PIN_LENGTH] ?: 0 }
+
+    val lockFingerprint: Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LOCK_FINGERPRINT] ?: false
+        }
+
+
 
     val lastRoute: Flow<String> =
         context.dataStore.data.map { preferences ->
@@ -404,6 +421,37 @@ class UserPreferencesRepository(private val context: Context) {
         Logger.d("Dibella_Prefs", "updateApiKey: ${if (key.isBlank()) "cleared" else "set"}")
 
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.API_KEY] = key }
+    }
+
+    suspend fun updateLockPin(pin: String?) {
+        context.dataStore.edit { preferences ->
+            if (pin.isNullOrBlank()) {
+                preferences.remove(PreferencesKeys.LOCK_PIN_HASH)
+                preferences.remove(PreferencesKeys.LOCK_PIN_LENGTH)
+                LockPrefs.setLocked(context, false)
+            } else {
+                preferences[PreferencesKeys.LOCK_PIN_HASH] = sha256(pin)
+                preferences[PreferencesKeys.LOCK_PIN_LENGTH] = pin.length
+            }
+        }
+    }
+
+    suspend fun verifyPin(pin: String): Boolean {
+        val stored = context.dataStore.data.first()[PreferencesKeys.LOCK_PIN_HASH]
+        return stored != null && stored == sha256(pin)
+    }
+
+
+
+    suspend fun updateLockFingerprint(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOCK_FINGERPRINT] = enabled
+        }
+    }
+
+    private fun sha256(value: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     suspend fun updateDebugEnabled(enabled: Boolean) {

@@ -1,6 +1,7 @@
 package org.movzx.dibella.ui.components
 
 import androidx.compose.foundation.layout.*
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -10,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+
 import androidx.compose.ui.unit.dp
 import org.movzx.dibella.R
 
@@ -41,8 +43,13 @@ fun SettingsSidebar(
     onFeedVideoAutoplay: (Boolean) -> Unit,
     amoledMode: Boolean = false,
     onToggleAmoled: (Boolean) -> Unit = {},
+    lockPinSet: Boolean = false,
+    lockFingerprint: Boolean = false,
+    onSetLockPin: (String) -> Unit = {},
+    onSetLockFingerprint: (Boolean) -> Unit = {},
 ) {
     var key by remember(apiKey) { mutableStateOf(apiKey) }
+    var showSetPin by remember { mutableStateOf(false) }
     var path by remember(downloadPath) { mutableStateOf(downloadPath ?: "") }
     var favPath by remember(favoritesPath) { mutableStateOf(favoritesPath ?: "") }
     var showAutoplayDialog by remember { mutableStateOf(false) }
@@ -209,6 +216,49 @@ fun SettingsSidebar(
                 Text(stringResource(R.string.btn_save_api_key))
             }
 
+        }
+
+        SidebarSection(title = stringResource(R.string.section_lock), icon = Icons.Outlined.Lock) {
+            Button(
+                onClick = { showSetPin = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (lockPinSet) R.string.label_change_pin else R.string.label_set_pin
+                    )
+                )
+            }
+
+            if (lockPinSet) {
+                OutlinedButton(
+                    onClick = { onSetLockPin("") },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.label_remove_pin))
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.label_use_fingerprint),
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = lockFingerprint, onCheckedChange = onSetLockFingerprint)
+            }
+        }
+
+        if (showSetPin) {
+            SetPinDialog(
+                onDismiss = { showSetPin = false },
+                onSetPin = { pin ->
+                    onSetLockPin(pin)
+                    showSetPin = false
+                },
+            )
         }
 
         SidebarSection(
