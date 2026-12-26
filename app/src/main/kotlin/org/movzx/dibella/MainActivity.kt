@@ -177,7 +177,7 @@ class MainActivity : FragmentActivity() {
 
     private fun startLockWatch() {
         try {
-            startForegroundService(Intent(this, LockWatchService::class.java))
+            startService(Intent(this, LockWatchService::class.java))
         } catch (e: Exception) {
         }
     }

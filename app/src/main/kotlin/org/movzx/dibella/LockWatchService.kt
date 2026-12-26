@@ -36,15 +36,27 @@ class LockWatchService : Service() {
                 .setContentText("Screen lock protection is active")
                 .setOngoing(true)
                 .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-            )
-        } else {
+        startForegroundCompat(notification)
+    }
+
+    private fun startForegroundCompat(notification: Notification) {
+        if (Build.VERSION.SDK_INT < 34) {
             startForeground(NOTIFICATION_ID, notification)
+            return
         }
+        val types =
+            listOf(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+        for (type in types) {
+            try {
+                startForeground(NOTIFICATION_ID, notification, type)
+                return
+            } catch (e: SecurityException) {
+            }
+        }
+        stopSelf()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
