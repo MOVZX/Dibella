@@ -19,12 +19,15 @@ class CivitaiUrlBuilderTest {
                 val mockUri = mockk<Uri>()
                 val scheme = if (url.contains("://")) url.substringBefore("://") else "https"
                 val hostAndPath = if (url.contains("://")) url.substringAfter("://") else url
-                val host = hostAndPath.substringBefore("/")
+                val hostAndPort = hostAndPath.substringBefore("/")
+                val host = hostAndPort.substringBefore(":")
+                val port = hostAndPort.substringAfter(":", "").toIntOrNull() ?: -1
                 val path = hostAndPath.substringAfter("/", "")
                 val segments = path.split("/").filter { it.isNotEmpty() }
 
                 every { mockUri.scheme } returns scheme
                 every { mockUri.host } returns host
+                every { mockUri.port } returns port
                 every { mockUri.pathSegments } returns segments
                 every { mockUri.lastPathSegment } returns segments.lastOrNull()
                 every { mockUri.toString() } returns url
@@ -73,7 +76,7 @@ class CivitaiUrlBuilderTest {
         )
 
         assertEquals(
-            "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=800/uuid-123.jpg",
+            "${BuildConfig.BACKEND_BASE_URL}/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=800/uuid-123.jpg",
             thumbnail,
         )
     }
@@ -102,5 +105,45 @@ class CivitaiUrlBuilderTest {
         assertTrue(chain.any { it.contains("width=800") })
         // Should contain original
         assertTrue(chain.any { it.contains("original=true") })
+    }
+
+    @Test
+    fun testDynamicBackendBaseUrl() {
+        CivitaiUrlBuilder.setBackendBaseUrl("http://192.168.8.2:6969")
+
+        assertEquals(
+            "http://192.168.8.2:6969/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg",
+            CivitaiUrlBuilder.expandUrl("uuid-123", null),
+        )
+
+        assertEquals(
+            "http://192.168.8.2:6969/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/original=true/uuid-123.mp4",
+            CivitaiUrlBuilder.getVideoOriginalUrl(
+                "http://192.168.8.2:6969/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg"
+            ),
+        )
+
+        assertEquals(
+            "uuid-123",
+            CivitaiUrlBuilder.compressUrl(
+                "http://192.168.8.2:6969/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg"
+            ),
+        )
+
+        // URL absolut dari host lain (CDN) di-rebase ke base aktif, port ikut.
+        assertEquals(
+            "http://192.168.8.2:6969/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=800/uuid-123.jpg",
+            CivitaiUrlBuilder.getThumbnailUrl(
+                "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg",
+                800,
+            ),
+        )
+
+        CivitaiUrlBuilder.setBackendBaseUrl("")
+
+        assertEquals(
+            "${BuildConfig.BACKEND_BASE_URL}/xG1nkqKTMzGDvpLrqFT7WA/uuid-123/width=450/uuid-123.jpg",
+            CivitaiUrlBuilder.expandUrl("uuid-123", null),
+        )
     }
 }

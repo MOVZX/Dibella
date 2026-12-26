@@ -50,6 +50,7 @@ object AppModule {
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(org.movzx.dibella.api.BackendBaseUrlInterceptor())
             .addInterceptor(civitaiInterceptor)
             .addInterceptor(org.movzx.dibella.api.CivitaiThumbnailInterceptor())
             .build()

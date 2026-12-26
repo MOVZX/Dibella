@@ -20,6 +20,7 @@ import org.movzx.dibella.R
 fun SettingsSheet(
     cacheSize: String,
     apiKey: String,
+    backendBaseUrl: String,
     downloadPath: String?,
     favoritesPath: String?,
     debugEnabled: Boolean,
@@ -30,6 +31,7 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
     onClearCache: () -> Unit,
     onSaveApiKey: (String) -> Unit,
+    onSaveBackendBaseUrl: (String) -> Unit,
     onUpdateDownloadPath: (String?) -> Unit,
     onUpdateFavoritesPath: (String?) -> Unit,
     onPickDirectory: () -> Unit,
@@ -53,6 +55,7 @@ fun SettingsSheet(
     onSetLockFingerprint: (Boolean) -> Unit = {},
 ) {
     var key by remember(apiKey) { mutableStateOf(apiKey) }
+    var backendUrl by remember(backendBaseUrl) { mutableStateOf(backendBaseUrl) }
     var showSetPin by remember { mutableStateOf(false) }
     var path by remember(downloadPath) { mutableStateOf(downloadPath ?: "") }
     var favPath by remember(favoritesPath) { mutableStateOf(favoritesPath ?: "") }
@@ -195,6 +198,30 @@ fun SettingsSheet(
         }
 
         SheetSection(title = stringResource(R.string.section_api), icon = Icons.Outlined.Key) {
+            OutlinedTextField(
+                value = backendUrl,
+                onValueChange = { backendUrl = it },
+                label = { Text(stringResource(R.string.label_backend_url)) },
+                placeholder = { Text(stringResource(R.string.placeholder_backend_url)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+            )
+
+            Button(
+                onClick = { onSaveBackendBaseUrl(backendUrl) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colorResource(R.color.success),
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+            ) {
+                Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.btn_save_backend_url))
+            }
+
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },

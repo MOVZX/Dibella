@@ -4,7 +4,17 @@ import androidx.core.net.toUri
 import org.movzx.dibella.BuildConfig
 
 object CivitaiUrlBuilder {
-    private val URL_PREFIX = BuildConfig.BACKEND_BASE_URL + "/xG1nkqKTMzGDvpLrqFT7WA/"
+    @Volatile
+    var backendBaseUrl: String = BuildConfig.BACKEND_BASE_URL
+        private set
+
+    private val URL_PREFIX: String
+        get() = "$backendBaseUrl/xG1nkqKTMzGDvpLrqFT7WA/"
+
+    fun setBackendBaseUrl(url: String) {
+        backendBaseUrl = url.ifBlank { BuildConfig.BACKEND_BASE_URL }
+    }
+
     private val WIDTH_REGEX = Regex("/width=\\d+/")
 
     private val UUID_REGEX =
@@ -16,9 +26,11 @@ object CivitaiUrlBuilder {
     private val uuidCache = java.util.Collections.synchronizedMap(mutableMapOf<String, String>())
 
     fun compressUrl(url: String): String {
-        if (!url.startsWith(URL_PREFIX)) return url
+        val rebased = rebase(url)
 
-        return url.removePrefix(URL_PREFIX).substringBefore("/")
+        if (!rebased.startsWith(URL_PREFIX)) return url
+
+        return rebased.removePrefix(URL_PREFIX).substringBefore("/")
     }
 
     fun isCivitaiMediaUrl(url: String): Boolean {
@@ -35,7 +47,7 @@ object CivitaiUrlBuilder {
     }
 
     fun expandUrl(compressed: String, type: String?): String {
-        if (compressed.startsWith("http")) return compressed
+        if (compressed.startsWith("http")) return rebase(compressed)
 
         val uuid = compressed
         val base = "$URL_PREFIX$uuid"
@@ -73,13 +85,13 @@ object CivitaiUrlBuilder {
     fun getThumbnailUrl(url: String, width: Int): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        return modifyUrl(url, "width=$width")
+        return modifyUrl(rebase(url), "width=$width")
     }
 
     fun getVideoThumbnailUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        val baseUrl = getBaseUrl(url)
+        val baseUrl = getBaseUrl(rebase(url))
 
         return "$baseUrl/anim=false,transcode=true,width=450,original=false,optimized=true"
     }
@@ -87,7 +99,7 @@ object CivitaiUrlBuilder {
     fun getVideoPreviewUrl(url: String): String {
         if (!isCivitaiMediaUrl(url)) return url
 
-        val baseUrl = getBaseUrl(url)
+        val baseUrl = getBaseUrl(rebase(url))
 
         return "$baseUrl/transcode=true,width=450,optimized=true"
     }
@@ -97,7 +109,7 @@ object CivitaiUrlBuilder {
 
         val uuid = extractCivitaiUuid(url)
 
-        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.mp4" else url
+        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.mp4" else rebase(url)
     }
 
     fun getImageOriginalUrl(url: String): String {
@@ -105,7 +117,7 @@ object CivitaiUrlBuilder {
 
         val uuid = extractCivitaiUuid(url)
 
-        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.jpg" else url
+        return if (uuid != null) "${URL_PREFIX}$uuid/original=true/$uuid.jpg" else rebase(url)
     }
 
     fun getFallbackChain(url: String): List<String> {
@@ -150,6 +162,20 @@ object CivitaiUrlBuilder {
         } else url
     }
 
+    // Ganti authority (scheme/host/port) URL media dengan base backend aktif,
+    // path tetap. Port ikut base terkonfigurasi, tidak pernah diasumsikan 80.
+    private fun rebase(url: String): String {
+        if (!isCivitaiMediaUrl(url)) return url
+
+        val schemeEnd = url.indexOf("://")
+        if (schemeEnd < 0) return url
+
+        val pathStart = url.indexOf('/', schemeEnd + 3)
+        if (pathStart < 0) return url
+
+        return "$backendBaseUrl${url.substring(pathStart)}"
+    }
+
     private fun parseCivitaiUrl(url: String): ParseResult? {
         if (!isCivitaiMediaUrl(url)) return null
 
@@ -166,7 +192,8 @@ object CivitaiUrlBuilder {
 
         val hash = pathSegments[0]
         val uuid = pathSegments[1]
-        val baseUrl = "${uri.scheme}://${uri.host}/$hash/$uuid"
+        val portPart = if (uri.port != -1) ":${uri.port}" else ""
+        val baseUrl = "${uri.scheme}://${uri.host}$portPart/$hash/$uuid"
         val fileName = if (pathSegments.size >= 4) pathSegments.last() else "$uuid.jpg"
         val variantSegment = if (pathSegments.size >= 3) pathSegments[2] else ""
 

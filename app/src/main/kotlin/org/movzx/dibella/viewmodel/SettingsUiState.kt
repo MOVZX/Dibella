@@ -6,6 +6,7 @@ data class SettingsUiState(
     val cacheLimitGb: Int = 2,
     val memoryLimitMb: Int = 512,
     val apiKey: String = "",
+    val backendBaseUrl: String = "",
     val downloadPath: String? = null,
     val favoritesPath: String? = null,
     val effectiveFavoritesPath: String = "",

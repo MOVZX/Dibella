@@ -60,6 +60,8 @@
 
     <!-- Formats, Labels & Placeholders -->
     <string name="label_api_key">Dibella API Key</string>
+    <string name="label_backend_url">Upstream Backend URL</string>
+    <string name="placeholder_backend_url">https://dibella.blackmarch.net</string>
     <string name="label_gallery_location">Gallery Location</string>
     <string name="label_favorite_location">Favorite Location</string>
     <string name="label_debug_logging">Debug Logging</string>
@@ -75,6 +77,7 @@
 
     <!-- Buttons & Actions -->
     <string name="btn_save_api_key">Save API Key</string>
+    <string name="btn_save_backend_url">Save Backend URL</string>
     <string name="btn_choose">Choose</string>
     <string name="btn_reset">Reset</string>
     <string name="btn_export">Export</string>
@@ -148,6 +151,7 @@
 
     <!-- UI Feedback & Toast Messages -->
     <string name="msg_api_key_saved">API key updated</string>
+    <string name="msg_backend_url_saved">Backend URL updated</string>
     <string name="msg_pin_saved">PIN updated</string>
     <string name="label_change_pin">Change PIN</string>
     <string name="label_remove_pin">Remove PIN</string>

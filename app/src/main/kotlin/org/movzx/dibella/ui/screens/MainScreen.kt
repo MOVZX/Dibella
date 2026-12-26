@@ -531,6 +531,7 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                             SettingsSheet(
                                                 cacheSize = settingsState.cacheSize,
                                                 apiKey = settingsState.apiKey,
+                                                backendBaseUrl = settingsState.backendBaseUrl,
                                                 downloadPath = settingsState.downloadPath,
                                                 favoritesPath = settingsState.favoritesPath,
                                                 debugEnabled = settingsState.debugEnabled,
@@ -546,6 +547,9 @@ fun MainScreen(imageLoader: ImageLoader, shortcutRoute: State<String?> = mutable
                                                 },
                                                 onSaveApiKey = {
                                                     settingsViewModel.updateApiKey(it)
+                                                },
+                                                onSaveBackendBaseUrl = {
+                                                    settingsViewModel.updateBackendBaseUrl(it)
                                                 },
                                                 onUpdateDownloadPath = {
                                                     settingsViewModel.updateDownloadPath(it)

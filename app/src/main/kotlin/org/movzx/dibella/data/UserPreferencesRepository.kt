@@ -9,8 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import org.movzx.dibella.BuildConfig
 import org.movzx.dibella.LockPrefs
 import org.movzx.dibella.model.AppSettingsBackup
+import org.movzx.dibella.util.CivitaiUrlBuilder
 import org.movzx.dibella.util.Logger
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -26,6 +29,7 @@ class UserPreferencesRepository(private val context: Context) {
         val TAG_IDS = stringPreferencesKey("tag_ids")
         val BASE_MODEL = stringPreferencesKey("base_model")
         val API_KEY = stringPreferencesKey("api_key")
+        val BACKEND_BASE_URL = stringPreferencesKey("backend_base_url")
         val FEED_SCROLL_INDEX_IMAGE = intPreferencesKey("feed_scroll_index_image")
         val FEED_SCROLL_OFFSET_IMAGE = intPreferencesKey("feed_scroll_offset_image")
         val FEED_SCROLL_INDEX_VIDEO = intPreferencesKey("feed_scroll_index_video")
@@ -108,6 +112,12 @@ class UserPreferencesRepository(private val context: Context) {
 
     val apiKey: Flow<String> =
         context.dataStore.data.map { preferences -> preferences[PreferencesKeys.API_KEY] ?: "" }
+
+    val backendBaseUrl: Flow<String> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.BACKEND_BASE_URL]?.takeIf { it.isNotBlank() }
+                ?: BuildConfig.BACKEND_BASE_URL
+        }
 
     val searchQuery: Flow<String> =
         context.dataStore.data.map { preferences ->
@@ -256,6 +266,10 @@ class UserPreferencesRepository(private val context: Context) {
                 _interceptorSettings.value = settings
             }
             .launchIn(scope)
+
+        scope.launch {
+            backendBaseUrl.collect { url -> CivitaiUrlBuilder.setBackendBaseUrl(url) }
+        }
     }
 
     suspend fun getCurrentSettings(): AppSettingsBackup {
@@ -437,6 +451,26 @@ class UserPreferencesRepository(private val context: Context) {
         Logger.d("Dibella_Prefs", "updateApiKey: ${if (key.isBlank()) "cleared" else "set"}")
 
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.API_KEY] = key }
+    }
+
+    suspend fun updateBackendBaseUrl(url: String) {
+        val trimmed = url.trim().trimEnd('/')
+        val normalized =
+            when {
+                trimmed.isBlank() -> null
+                trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+                else -> "http://$trimmed"
+            }
+
+        Logger.d(
+            "Dibella_Prefs",
+            "updateBackendBaseUrl: ${normalized ?: "default (${BuildConfig.BACKEND_BASE_URL})"}",
+        )
+
+        context.dataStore.edit { preferences ->
+            if (normalized == null) preferences.remove(PreferencesKeys.BACKEND_BASE_URL)
+            else preferences[PreferencesKeys.BACKEND_BASE_URL] = normalized
+        }
     }
 
     suspend fun updateLockPin(pin: String?) {

@@ -13,6 +13,7 @@ Single-module Android app (`:app`). Min SDK 30, target SDK 36. Package: `org.mov
 ## Key Config
 
 - **Signing**: reads `RELEASE_STORE_FILE`, `DIBELLA_RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `DIBELLA_RELEASE_KEY_PASSWORD` env vars; fallback defaults in `app/build.gradle.kts:25-29`
+- **Backend base URL**: default dari gradle property `dibellaBackendBase` (`BuildConfig.BACKEND_BASE_URL`); bisa dioverride runtime via Settings → API Configuration (DataStore key `backend_base_url`, blank = default). `BackendBaseUrlInterceptor` rewrite request `/api/`; media URL di-rebase ke base aktif oleh `CivitaiUrlBuilder.rebase`. Hati-hati: `Uri.host` Android tidak berisi port — `parseCivitaiUrl` harus menyambung `uri.port` sendiri, kalau tidak port hilang di `modifyUrl`/`getBaseUrl`
 - **Lint**: `abortOnError = false`, baseline at `app/lint-baseline.xml` — don't treat lint errors as blockers
 - **KSP**: used for both Room and Hilt annotation processing (`ksp.useKSP2=true` in `gradle.properties`)
 - **ProGuard**: not minified for either debug or release (`isMinifyEnabled = false`)

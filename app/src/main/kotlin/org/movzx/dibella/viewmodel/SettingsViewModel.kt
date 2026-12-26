@@ -82,6 +82,12 @@ constructor(
         }
 
         viewModelScope.launch {
+            repository.backendBaseUrl.collect { url ->
+                _uiState.update { it.copy(backendBaseUrl = url) }
+            }
+        }
+
+        viewModelScope.launch {
             repository.hidePlayerControls.collect { hidePlayerControls ->
                 _uiState.update { it.copy(hidePlayerControls = hidePlayerControls) }
             }
@@ -147,6 +153,13 @@ constructor(
         viewModelScope.launch {
             repository.updateApiKey(key)
             sendMessage(R.string.msg_api_key_saved)
+        }
+    }
+
+    fun updateBackendBaseUrl(url: String) {
+        viewModelScope.launch {
+            repository.updateBackendBaseUrl(url)
+            sendMessage(R.string.msg_backend_url_saved)
         }
     }
 
